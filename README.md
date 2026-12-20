@@ -1,32 +1,26 @@
-# React + TypeScript + Vite
+# Quest Scheduler
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A personal, RPG-style scheduler: recurring hobbies, errands and self-care become quests
+with a target per day/week/month ("1/2 choreo sessions this week"), XP, levels, streaks
+and reward popups. A day planner turns today's quests into time blocks.
 
-Currently, two official plugins are available:
+## Develop
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev        # local dev server
+npm test           # unit + UI tests (Vitest + Testing Library)
+npm run lint
+npm run build      # production build in dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Layout
+
+- `src/logic.ts`: periods, pacing ("what's needed today"), XP and streaks. Pure functions, unit tested.
+- `src/store.ts`: app state (one JSON object) persisted to localStorage; the place cloud sync plugs in.
+- `src/components/`: Today board, Planner, Quest list and settings, reward overlay.
+
+## Roadmap
+
+1. Scheduling (this). 2. Cloud sync (Supabase) + hosting. 3. Android home-screen widget.
+4. Calendar. 5. Notes.
