@@ -1,0 +1,242 @@
+import { useRef, useState } from 'react';
+import type { Actions } from '../App';
+import type { AppData, Category, PeriodUnit, Quest } from '../types';
+import { frequencyLabel, questStatus, uid, xpFor, ymd } from '../logic';
+import { Pips } from './QuestCard';
+
+const CATS: [Category, string][] = [
+  ['body', '💪 Body'],
+  ['art', '🎨 Creative'],
+  ['mind', '🧠 Mind'],
+  ['home', '🏠 Home & errands'],
+  ['selfcare', '🫧 Self-care'],
+  ['misc', '✨ Misc'],
+];
+
+const blank = (): Quest => ({
+  id: uid(),
+  name: '',
+  emoji: '⭐',
+  category: 'misc',
+  target: 1,
+  every: 1,
+  unit: 'week',
+  minutes: 30,
+  goal: '',
+  reward: '',
+  active: true,
+  createdAt: ymd(new Date()),
+});
+
+export function QuestList({ data, actions }: { data: AppData; actions: Actions }) {
+  const [editing, setEditing] = useState<Quest | null>(null);
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const now = new Date();
+
+  const save = (q: Quest) => {
+    actions.update((d) => ({
+      ...d,
+      quests: d.quests.some((x) => x.id === q.id) ? d.quests.map((x) => (x.id === q.id ? q : x)) : [...d.quests, q],
+    }));
+    setEditing(null);
+  };
+  const del = (id: string) => {
+    actions.update((d) => ({
+      ...d,
+      quests: d.quests.filter((q) => q.id !== id),
+      blocks: d.blocks.filter((b) => b.questId !== id),
+    }));
+    setConfirmDel(null);
+  };
+  const toggle = (q: Quest) => save({ ...q, active: !q.active });
+
+  return (
+    <div className="view">
+      <div className="row between">
+        <h2>📜 Quest log</h2>
+        <button className="btn primary" onClick={() => setEditing(blank())}>
+          + New quest
+        </button>
+      </div>
+
+      {editing && <QuestForm q={editing} onSave={save} onCancel={() => setEditing(null)} />}
+
+      {CATS.map(([cat, label]) => {
+        const qs = data.quests.filter((q) => q.category === cat);
+        if (!qs.length) return null;
+        return (
+          <section key={cat}>
+            <h3 className="section-title">{label}</h3>
+            {qs.map((q) => {
+              const s = questStatus(q, data.completions, now);
+              return (
+                <div key={q.id} className={`card quest cat-${q.category} ${q.active ? '' : 'dim'}`}>
+                  <div className="quest-emoji">{q.emoji}</div>
+                  <div className="quest-main">
+                    <div className="quest-name">
+                      {q.name} {!q.active && <span className="tag">paused</span>}
+                    </div>
+                    <div className="quest-line">
+                      {frequencyLabel(q)} · {q.minutes} min · +{xpFor(q)} XP
+                    </div>
+                    {q.active && <Pips done={s.done} target={s.target} />}
+                    {q.goal && <div className="quest-meta">🎯 {q.goal}</div>}
+                    {q.reward && <div className="quest-meta">🎁 {q.reward}</div>}
+                  </div>
+                  <div className="quest-actions col">
+                    <button className="btn ghost" onClick={() => setEditing(q)}>
+                      Edit
+                    </button>
+                    <button className="btn ghost" onClick={() => toggle(q)}>
+                      {q.active ? 'Pause' : 'Resume'}
+                    </button>
+                    {confirmDel === q.id ? (
+                      <button className="btn danger" onClick={() => del(q.id)}>
+                        Sure?
+                      </button>
+                    ) : (
+                      <button className="btn ghost" onClick={() => setConfirmDel(q.id)}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
+
+      <Settings data={data} actions={actions} />
+    </div>
+  );
+}
+
+function QuestForm({ q, onSave, onCancel }: { q: Quest; onSave: (q: Quest) => void; onCancel: () => void }) {
+  const [f, setF] = useState(q);
+  const set = <K extends keyof Quest>(k: K, v: Quest[K]) => setF({ ...f, [k]: v });
+  return (
+    <form
+      className="card form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (f.name.trim()) onSave({ ...f, name: f.name.trim() });
+      }}
+    >
+      <div className="row">
+        <input className="emoji-in" value={f.emoji} onChange={(e) => set('emoji', e.target.value)} maxLength={4} aria-label="Emoji" />
+        <input autoFocus placeholder="Quest name, e.g. Choreo session" value={f.name} onChange={(e) => set('name', e.target.value)} />
+      </div>
+      <div className="row wrap">
+        <label>
+          Do it
+          <input type="number" min={1} max={99} value={f.target} onChange={(e) => set('target', Math.max(1, +e.target.value))} />
+          time(s) every
+          <input type="number" min={1} max={12} value={f.every} onChange={(e) => set('every', Math.max(1, +e.target.value))} />
+          <select value={f.unit} onChange={(e) => set('unit', e.target.value as PeriodUnit)}>
+            <option value="day">day(s)</option>
+            <option value="week">week(s)</option>
+            <option value="month">month(s)</option>
+          </select>
+        </label>
+      </div>
+      <div className="row wrap">
+        <label>
+          Session length
+          <input type="number" min={1} max={600} value={f.minutes} onChange={(e) => set('minutes', Math.max(1, +e.target.value))} /> min
+        </label>
+        <label>
+          Category
+          <select value={f.category} onChange={(e) => set('category', e.target.value as Category)}>
+            {CATS.map(([c, l]) => (
+              <option key={c} value={c}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <input placeholder="End goal (optional), e.g. Finish a full piece" value={f.goal} onChange={(e) => set('goal', e.target.value)} />
+      <input placeholder="Custom reward (optional), otherwise a random one" value={f.reward} onChange={(e) => set('reward', e.target.value)} />
+      <div className="row end">
+        <button type="button" className="btn ghost" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="btn primary">
+          Save quest
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Settings({ data, actions }: { data: AppData; actions: Actions }) {
+  const [newReward, setNewReward] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState('');
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `quest-backup-${ymd(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const importData = async (file: File) => {
+    try {
+      const d = JSON.parse(await file.text()) as AppData;
+      if (!Array.isArray(d.quests) || !Array.isArray(d.completions)) throw new Error('bad file');
+      actions.update(() => ({ ...d, blocks: d.blocks ?? [], rewards: d.rewards ?? [], soundOn: d.soundOn ?? true, version: 1 }));
+      setMsg('Backup restored.');
+    } catch {
+      setMsg("That file doesn't look like a quest backup.");
+    }
+  };
+
+  return (
+    <section className="card settings">
+      <h3 className="section-title">🎁 Reward pool</h3>
+      <p className="muted small">One of these pops up when you meet a quest's goal (unless the quest has its own reward).</p>
+      <ul className="log">
+        {data.rewards.map((r, i) => (
+          <li key={i}>
+            <span>{r}</span>
+            <button className="link" onClick={() => actions.update((d) => ({ ...d, rewards: d.rewards.filter((_, j) => j !== i) }))}>
+              remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!newReward.trim()) return;
+          actions.update((d) => ({ ...d, rewards: [...d.rewards, newReward.trim()] }));
+          setNewReward('');
+        }}
+      >
+        <input placeholder="Add a reward…" value={newReward} onChange={(e) => setNewReward(e.target.value)} />
+        <button className="btn primary">Add</button>
+      </form>
+
+      <h3 className="section-title">⚙️ Settings</h3>
+      <label className="row">
+        <input type="checkbox" checked={data.soundOn} onChange={(e) => actions.update((d) => ({ ...d, soundOn: e.target.checked }))} />
+        Sound effects
+      </label>
+      <div className="row wrap">
+        <button className="btn ghost" onClick={exportData}>
+          Export backup
+        </button>
+        <button className="btn ghost" onClick={() => fileRef.current?.click()}>
+          Import backup
+        </button>
+        <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+      </div>
+      {msg && <p className="muted small">{msg}</p>}
+      <p className="muted small">Data is saved on this device for now. Cloud sync between laptop and phone comes next.</p>
+    </section>
+  );
+}

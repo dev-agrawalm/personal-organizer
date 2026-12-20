@@ -1,0 +1,59 @@
+import type { QuestStatus } from '../logic';
+import { daysUntil, periodLabel, xpFor } from '../logic';
+
+export function Pips({ done, target }: { done: number; target: number }) {
+  if (target > 10) {
+    return (
+      <div className="bar">
+        <div style={{ width: `${Math.min(100, (done / target) * 100)}%` }} />
+      </div>
+    );
+  }
+  return (
+    <div className="pips">
+      {Array.from({ length: target }, (_, i) => (
+        <span key={i} className={i < done ? 'on' : ''} />
+      ))}
+    </div>
+  );
+}
+
+export function QuestCard({
+  s,
+  onDone,
+  onPlan,
+  dim,
+}: {
+  s: QuestStatus;
+  onDone: () => void;
+  onPlan?: () => void;
+  dim?: boolean;
+}) {
+  const q = s.quest;
+  return (
+    <div className={`card quest cat-${q.category} ${dim ? 'dim' : ''} ${s.complete ? 'complete' : ''}`}>
+      <div className="quest-emoji">{q.emoji}</div>
+      <div className="quest-main">
+        <div className="quest-name">{q.name}</div>
+        <div className="quest-line">
+          {s.done}/{s.target} {periodLabel(q)}
+          {q.unit !== 'day' && !s.complete && <span className="muted"> · {daysUntil(s.periodEnd, new Date())}</span>}
+        </div>
+        <Pips done={s.done} target={s.target} />
+        <div className="quest-meta">
+          ⏱ {q.minutes} min · +{xpFor(q)} XP{q.goal && <> · 🎯 {q.goal}</>}
+        </div>
+      </div>
+      <div className="quest-actions">
+        <button className="btn primary" onClick={onDone} title="Log a session">
+          ✓
+        </button>
+        {onPlan && (
+          <button className="btn ghost" onClick={onPlan} title="Add to today's plan">
+            🗓️
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
