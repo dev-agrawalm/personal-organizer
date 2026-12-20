@@ -2,6 +2,9 @@ import type { AppData, Completion, Quest } from './types';
 
 const DAY = 86_400_000;
 
+/** Most sessions of a weekly/monthly quest suggested on a single day. */
+export const MAX_PER_DAY = 2;
+
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 export function ymd(d: Date): string {
@@ -93,18 +96,27 @@ export function questStatus(q: Quest, completions: Completion[], on: Date): Ques
     }
   }
   const daysLeft = Math.max(1, dayDiff(today, end));
-  const remainingBeforeToday = Math.max(0, q.target - (done - doneToday));
-  const paceToday = Math.ceil(remainingBeforeToday / daysLeft);
-  const remaining = Math.max(0, q.target - done);
+  // A quest created mid-period only owes its share of the days that were left.
+  const created = parseYmd(q.createdAt.slice(0, 10));
+  let target = q.target;
+  if (created > start) {
+    const share = dayDiff(created, end) / dayDiff(start, end);
+    target = Math.max(q.unit === 'day' ? q.target : 0, Math.round(q.target * share));
+  }
+  const remainingBeforeToday = Math.max(0, target - (done - doneToday));
+  // Never pile more than MAX_PER_DAY sessions of a non-daily quest onto one day.
+  const cap = q.unit === 'day' ? Infinity : MAX_PER_DAY;
+  const paceToday = Math.min(cap, Math.ceil(remainingBeforeToday / daysLeft));
+  const remaining = Math.max(0, target - done);
   const neededToday = paceToday - doneToday;
   return {
     quest: q,
     done,
-    target: q.target,
+    target,
     doneToday,
     neededToday: Math.max(0, Math.min(neededToday, remaining)),
     daysLeft,
-    complete: done >= q.target,
+    complete: target > 0 && done >= target,
     urgency: remaining / daysLeft,
     periodEnd: end,
   };

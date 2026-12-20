@@ -36,8 +36,16 @@ export function QuestCard({
       <div className="quest-main">
         <div className="quest-name">{q.name}</div>
         <div className="quest-line">
-          {s.done}/{s.target} {periodLabel(q)}
-          {q.unit !== 'day' && !s.complete && <span className="muted"> · {daysUntil(s.periodEnd, new Date())}</span>}
+          {s.target === 0 ? (
+            <>
+              {s.done} done · <span className="muted">new quest, full goal starts next {q.unit}</span>
+            </>
+          ) : (
+            <>
+              {s.done}/{s.target} {periodLabel(q)}
+            </>
+          )}
+          {q.unit !== 'day' && !s.complete && s.target > 0 && <span className="muted"> · {daysUntil(s.periodEnd, new Date())}</span>}
         </div>
         <Pips done={s.done} target={s.target} />
         <div className="quest-meta">

@@ -78,7 +78,7 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .quest-main { flex: 1; min-width: 0; }
 .quest-name { font-weight: 700; }
 .quest-line { font-size: 0.9rem; margin-top: 2px; }
-.quest-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quest-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
 .quest-actions { display: flex; gap: 6px; }
 .quest-actions.col { flex-direction: column; }
 .quest-actions .btn.primary { width: 44px; height: 44px; font-size: 1.15rem; padding: 0; }
@@ -114,7 +114,8 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .block { display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--misc); padding: 10px; }
 .block.done { opacity: 0.55; }
 .block.done .quest-name { text-decoration: line-through; }
-.block .time { width: 7.2em; }
+.block .time { width: 8em; font-size: 0.85rem; padding: 6px; }
+.block .btn { padding: 8px 10px; }
 .block-main { flex: 1; min-width: 0; }
 .block select { padding: 2px 4px; font-size: 0.85rem; }
 

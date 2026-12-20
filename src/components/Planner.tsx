@@ -14,6 +14,8 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
   const [date, setDate] = useState(ymd(new Date()));
   const [startAt, setStartAt] = useState('09:00');
   const [gap, setGap] = useState(15);
+  const [endAt, setEndAt] = useState('22:00');
+  const [note, setNote] = useState('');
   const day = parseYmd(date);
   const todayStr = ymd(new Date());
   const isPast = date < todayStr;
@@ -49,14 +51,25 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
 
   const autoPlan = () => {
     let t = endOfPlan();
+    if (date === todayStr) {
+      const n = new Date();
+      t = Math.max(t, Math.ceil((n.getHours() * 60 + n.getMinutes()) / 15) * 15);
+    }
+    const stop = toMin(endAt);
     const add: PlanBlock[] = [];
+    const skipped: string[] = [];
     for (const { s, left } of suggestions) {
       for (let i = 0; i < left; i++) {
+        if (t + s.quest.minutes > stop) {
+          skipped.push(s.quest.name);
+          continue;
+        }
         add.push({ id: uid(), date, start: toTime(t), questId: s.quest.id, minutes: s.quest.minutes, done: false });
         t += s.quest.minutes + gap;
       }
     }
     actions.update((d) => ({ ...d, blocks: [...d.blocks, ...add] }));
+    setNote(skipped.length ? `Didn't fit before ${endAt}: ${[...new Set(skipped)].join(', ')}` : '');
   };
 
   const patch = (id: string, p: Partial<PlanBlock>) =>
@@ -103,6 +116,9 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
                   Start <input type="time" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
                 </label>
                 <label>
+                  End <input type="time" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+                </label>
+                <label>
                   Break{' '}
                   <select value={gap} onChange={(e) => setGap(Number(e.target.value))}>
                     {[0, 5, 10, 15, 30].map((g) => (
@@ -116,6 +132,7 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
                   Auto-plan all
                 </button>
               </div>
+              {note && <p className="muted small">{note}</p>}
             </>
           )}
         </section>

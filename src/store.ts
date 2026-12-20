@@ -56,7 +56,11 @@ export function useAppData() {
   const [data, setData] = useState<AppData>(load);
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+    } catch {
+      /* storage unavailable (e.g. private mode); keep working in memory */
+    }
   }, [data]);
 
   // Keep tabs in sync (e.g. app open twice).
