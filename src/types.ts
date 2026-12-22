@@ -39,11 +39,22 @@ export interface PlanBlock {
   done: boolean;
 }
 
+/** A one-off task or chore for a specific day (not a repeating quest). */
+export interface DayTask {
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  start?: string; // HH:MM, optional
+  done: boolean;
+}
+
 export interface AppData {
   version: 1;
   quests: Quest[];
   completions: Completion[];
   blocks: PlanBlock[];
+  /** Optional so data saved before day tasks existed still loads. */
+  tasks?: DayTask[];
   rewards: string[];
   soundOn: boolean;
   /** ms timestamp of the last local edit; newest copy wins when syncing */

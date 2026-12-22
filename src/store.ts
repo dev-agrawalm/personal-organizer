@@ -38,6 +38,7 @@ export function seedData(): AppData {
     ],
     completions: [],
     blocks: [],
+    tasks: [],
   };
 }
 

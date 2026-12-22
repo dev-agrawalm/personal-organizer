@@ -1,5 +1,5 @@
 import type { QuestStatus } from '../logic';
-import { daysUntil, periodLabel, xpFor } from '../logic';
+import { daysUntil, periodLabel } from '../logic';
 
 export function Pips({ done, target }: { done: number; target: number }) {
   if (target > 10) {
@@ -49,7 +49,9 @@ export function QuestCard({
         </div>
         <Pips done={s.done} target={s.target} />
         <div className="quest-meta">
-          {q.minutes ? `⏱ ${q.minutes} min · ` : ''}+{xpFor(q)} XP{q.goal && <> · 🎯 {q.goal}</>}
+          {q.minutes ? `⏱ ${q.minutes} min` : ''}
+          {q.minutes && q.goal ? ' · ' : ''}
+          {q.goal && <>🎯 {q.goal}</>}
         </div>
       </div>
       <div className="quest-actions">

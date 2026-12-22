@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppData } from './store';
-import { levelInfo, questStatus, streakDays, totalXp, uid, xpFor } from './logic';
-import { playCoin, playFanfare, playLevelUp } from './sound';
+import { periodLabel, questStatus, sessionsThisWeek, streakDays, uid } from './logic';
+import { playCoin, playFanfare } from './sound';
 import type { AppData } from './types';
 import { SYNC_LABEL, type SyncStatus } from './sync';
 import { Today } from './components/Today';
@@ -15,6 +15,7 @@ type Tab = 'today' | 'plan' | 'quests';
 export interface Actions {
   complete: (questId: string, opts?: { blockId?: string; at?: Date }) => void;
   undoCompletion: (completionId: string) => void;
+  toggleTask: (taskId: string) => void;
   update: (fn: (d: AppData) => AppData) => void;
 }
 
@@ -24,9 +25,12 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [reward, setReward] = useState<RewardEvent | null>(null);
 
-  const xp = totalXp(data);
-  const lvl = levelInfo(xp);
+  const week = sessionsThisWeek(data, new Date());
   const streak = streakDays(data, new Date());
+  const flash = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2200);
+  };
 
   const actions: Actions = {
     update,
@@ -44,25 +48,27 @@ export default function App() {
 
       const before = questStatus(q, data.completions, at);
       const after = questStatus(q, next.completions, at);
-      const newLvl = levelInfo(totalXp(next));
-      const gained = xpFor(q);
-
-      if (newLvl.level > lvl.level) {
-        if (data.soundOn) playLevelUp();
-        setReward({ kind: 'level', title: `Level ${newLvl.level}!`, body: pickReward(data, ''), emoji: '⭐' });
-      } else if (!before.complete && after.complete) {
+      if (!before.complete && after.complete) {
         if (data.soundOn) playFanfare();
         setReward({
           kind: 'goal',
           title: `${q.name}: goal met!`,
           body: pickReward(data, q.reward),
           emoji: q.emoji,
-          sub: `${after.done}/${after.target} ${q.unit === 'day' ? 'today' : 'done'} · +${gained} XP`,
+          sub: `${after.done}/${after.target} ${q.unit === 'day' ? 'today' : 'done'}`,
         });
       } else {
         if (data.soundOn) playCoin();
-        setToast(`${q.emoji} +${gained} XP · ${after.done}/${after.target}`);
-        window.setTimeout(() => setToast(null), 2200);
+        flash(`${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}`);
+      }
+    },
+    toggleTask(id) {
+      const t = (data.tasks ?? []).find((x) => x.id === id);
+      if (!t) return;
+      update((d) => ({ ...d, tasks: (d.tasks ?? []).map((x) => (x.id === id ? { ...x, done: !x.done } : x)) }));
+      if (!t.done) {
+        if (data.soundOn) playCoin();
+        flash(`✓ ${t.title}`);
       }
     },
     undoCompletion(id) {
@@ -80,14 +86,8 @@ export default function App() {
   return (
     <div className="app">
       <header className="hud">
-        <div className="hud-level">
-          <span className="lvl">Lv {lvl.level}</span>
-          <div className="xpbar" title={`${lvl.into}/${lvl.need} XP`}>
-            <div style={{ width: `${(lvl.into / lvl.need) * 100}%` }} />
-          </div>
-          <span className="xptext">
-            {lvl.into}/{lvl.need} XP
-          </span>
+        <div className="hud-week" title="Quest sessions logged since Monday">
+          ⚔️ <b>{week}</b> session{week === 1 ? '' : 's'} this week
         </div>
         <button className={`hud-sync ${sync.status}`} title={SYNC_LABEL[sync.status]} onClick={() => setTab('quests')}>
           {SYNC_ICON[sync.status]}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData, Category, PeriodUnit, Quest } from '../types';
-import { frequencyLabel, questStatus, uid, xpFor, ymd } from '../logic';
+import { frequencyLabel, questStatus, uid, ymd } from '../logic';
 import { Pips } from './QuestCard';
 import type { Sync } from '../store';
 import { Account } from './Account';
@@ -79,7 +79,7 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
                     </div>
                     <div className="quest-line">
                       {frequencyLabel(q)}
-                      {q.minutes ? ` · ${q.minutes} min` : ''} · +{xpFor(q)} XP
+                      {q.minutes ? ` · ${q.minutes} min` : ''}
                     </div>
                     {q.active && <Pips done={s.done} target={s.target} />}
                     {q.goal && <div className="quest-meta">🎯 {q.goal}</div>}
@@ -198,7 +198,7 @@ function Settings({ data, actions }: { data: AppData; actions: Actions }) {
     try {
       const d = JSON.parse(await file.text()) as AppData;
       if (!Array.isArray(d.quests) || !Array.isArray(d.completions)) throw new Error('bad file');
-      actions.update(() => ({ ...d, blocks: d.blocks ?? [], rewards: d.rewards ?? [], soundOn: d.soundOn ?? true, version: 1 }));
+      actions.update(() => ({ ...d, blocks: d.blocks ?? [], tasks: d.tasks ?? [], rewards: d.rewards ?? [], soundOn: d.soundOn ?? true, version: 1 }));
       setMsg('Backup restored.');
     } catch {
       setMsg("That file doesn't look like a quest backup.");

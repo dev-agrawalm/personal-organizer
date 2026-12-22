@@ -3,6 +3,7 @@ import type { Actions } from '../App';
 import type { AppData } from '../types';
 import { allStatuses, blockMinutesFor, uid, ymd } from '../logic';
 import { QuestCard } from './QuestCard';
+import { DayTasks } from './DayTasks';
 
 function nextHalfHour() {
   const d = new Date();
@@ -75,6 +76,8 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
           </div>
         </section>
       )}
+
+      <DayTasks data={data} actions={actions} date={today} editable={false} />
 
       <section>
         <h3 className="section-title">⚔️ Active quests</h3>

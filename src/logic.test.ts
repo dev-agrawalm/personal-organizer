@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { XP_PER_SESSION, blockMinutesFor, frequencyLabel, levelInfo, periodOf, questStatus, streakDays, totalXp, xpFor, ymd } from './logic';
+import { blockMinutesFor, frequencyLabel, periodOf, questStatus, sessionsThisWeek, streakDays, ymd } from './logic';
 import { seedData } from './store';
 import type { Completion, Quest } from './types';
 
@@ -92,21 +92,10 @@ describe('questStatus', () => {
   });
 });
 
-describe('xp and levels', () => {
-  it('gives the same xp for every session', () => {
-    expect(xpFor(quest())).toBe(XP_PER_SESSION);
-  });
-  it('uses increasing level thresholds', () => {
-    expect(levelInfo(0)).toEqual({ level: 1, into: 0, need: 50 });
-    expect(levelInfo(49).level).toBe(1);
-    expect(levelInfo(50)).toEqual({ level: 2, into: 0, need: 100 });
-    expect(levelInfo(150)).toEqual({ level: 3, into: 0, need: 150 });
-  });
-  it('totals xp only for quests that still exist', () => {
-    const d = { ...seedData(), completions: [] as Completion[] };
-    const q = d.quests[0];
-    d.completions = [done(new Date(), q.id), done(new Date(), 'deleted')];
-    expect(totalXp(d)).toBe(xpFor(q));
+describe('sessionsThisWeek', () => {
+  it('counts sessions since Monday', () => {
+    const d = { ...seedData(), completions: [done(at(2026, 12, 13)), done(at(2026, 12, 14, 8)), done(at(2026, 12, 16))] };
+    expect(sessionsThisWeek(d, at(2026, 12, 16))).toBe(2);
   });
 });
 

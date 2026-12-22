@@ -3,6 +3,7 @@ import type { Actions } from '../App';
 import type { AppData, PlanBlock } from '../types';
 import { allStatuses, blockMinutesFor, parseYmd, uid, ymd } from '../logic';
 import { fmtMinutes } from './Today';
+import { DayTasks } from './DayTasks';
 
 const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number);
@@ -149,6 +150,8 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
           )}
         </section>
       )}
+
+      <DayTasks data={data} actions={actions} date={date} />
 
       <section>
         <h3 className="section-title">

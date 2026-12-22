@@ -60,7 +60,8 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 2px;
   background: linear-gradient(var(--bg) 70%, transparent);
 }
-.hud-level { flex: 1; display: flex; align-items: center; gap: 10px; }
+.hud-week { flex: 1; color: var(--muted); font-size: 0.9rem; }
+.hud-week b { color: var(--gold); font-size: 1.05rem; }
 .lvl { font-weight: 800; color: var(--gold); white-space: nowrap; }
 .xpbar { flex: 1; height: 10px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }
 .xpbar > div { height: 100%; background: linear-gradient(90deg, var(--gold), #ffe29a); transition: width 0.5s; }
@@ -170,3 +171,11 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .hud-sync.syncing { animation: spin 1.2s linear infinite; }
 .err { color: var(--bad); }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.tasks { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tasks li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.tasks li label { flex: 1; min-width: 0; cursor: pointer; }
+.tasks li.done span { text-decoration: line-through; color: var(--muted); }
+.task-time { color: var(--gold); font-size: 0.85rem; }
+.task-form { display: flex; flex-direction: column; gap: 8px; }
+.task-form .row { justify-content: space-between; }

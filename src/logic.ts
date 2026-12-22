@@ -129,42 +129,15 @@ export function allStatuses(data: AppData, on: Date): QuestStatus[] {
     .sort((a, b) => b.urgency - a.urgency || a.quest.name.localeCompare(b.quest.name));
 }
 
-/* ---------- XP & levels ---------- */
-
-/** Every session is worth the same XP. */
-export const XP_PER_SESSION = 20;
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function xpFor(_q: Quest): number {
-  return XP_PER_SESSION;
+/** Quest sessions logged since Monday. */
+export function sessionsThisWeek(data: AppData, on: Date): number {
+  const monday = mondayOf(on);
+  return data.completions.filter((c) => new Date(c.at) >= monday).length;
 }
 
 /** Length of a planned block for a quest: its session length, or 0 (an untimed to-do). */
 export function blockMinutesFor(q: Quest | undefined): number {
   return q?.minutes && q.minutes > 0 ? q.minutes : 0;
-}
-
-export function totalXp(data: AppData): number {
-  const byId = new Map(data.quests.map((q) => [q.id, q]));
-  let xp = 0;
-  for (const c of data.completions) {
-    const q = byId.get(c.questId);
-    if (q) xp += xpFor(q);
-  }
-  return xp;
-}
-
-/** Level n needs 50*n*(n+1)/2 total XP: 50, 150, 300, 500... */
-export function levelInfo(xp: number) {
-  let level = 1;
-  let floor = 0;
-  let need = 50;
-  while (xp >= floor + need) {
-    floor += need;
-    level++;
-    need = 50 * level;
-  }
-  return { level, into: xp - floor, need };
 }
 
 export function streakDays(data: AppData, on: Date): number {

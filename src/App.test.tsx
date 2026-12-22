@@ -17,14 +17,15 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByText(/quests? for today/)).toBeInTheDocument();
     expect(screen.getByText('Brush teeth')).toBeInTheDocument();
-    expect(screen.getByText('Lv 1')).toBeInTheDocument();
+    expect(screen.getByText(/session(s)? this week/)).toBeInTheDocument();
+    expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
   });
 
   it('logs a session, shows a toast and saves it', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(card('Brush teeth')).getByTitle('Log a session'));
-    expect(screen.getByText(/\+20 XP · 1\/2/)).toBeInTheDocument();
+    expect(document.querySelector(".toast")).toHaveTextContent("1/2 today");
     const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
     expect(saved.completions).toHaveLength(1);
   });
@@ -80,5 +81,27 @@ describe('App', () => {
     expect(screen.getByText('✅ To-dos (no set time)')).toBeInTheDocument();
     const shower = saved.quests.find((q: { name: string }) => q.name === 'Shower');
     expect(saved.blocks.find((b: { questId: string }) => b.questId === shower.id)).toMatchObject({ minutes: 15 });
+  });
+
+  it('adds a one-off task for a day in the planner and ticks it off on Today', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Plan/ }));
+    await user.type(screen.getByPlaceholderText(/Add a task or chore/), 'Pick up parcel');
+    await user.click(screen.getByText('Add task'));
+    let saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(saved.tasks).toEqual([expect.objectContaining({ title: 'Pick up parcel', date: '2026-12-16', done: false })]);
+
+    await user.click(screen.getByRole('button', { name: /Today/ }));
+    await user.click(screen.getByLabelText('Done: Pick up parcel'));
+    saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(saved.tasks[0].done).toBe(true);
+    expect(saved.completions).toHaveLength(0); // tasks aren't quest sessions
+  });
+
+  it('loads data saved before day tasks existed', () => {
+    localStorage.setItem('quest-scheduler:v1', JSON.stringify({ version: 1, soundOn: false, rewards: [], quests: [], completions: [], blocks: [] }));
+    render(<App />);
+    expect(screen.getByText(/All caught up/)).toBeInTheDocument();
   });
 });

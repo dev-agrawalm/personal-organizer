@@ -1,5 +1,5 @@
 export interface RewardEvent {
-  kind: 'goal' | 'level';
+  kind: 'goal';
   title: string;
   body: string;
   emoji: string;
@@ -16,7 +16,7 @@ export function RewardOverlay({ ev, onClose }: { ev: RewardEvent; onClose: () =>
           ))}
         </div>
         <div className="reward-emoji">{ev.emoji}</div>
-        <div className="reward-kicker">{ev.kind === 'level' ? 'LEVEL UP' : 'QUEST GOAL COMPLETE'}</div>
+        <div className="reward-kicker">QUEST GOAL COMPLETE</div>
         <h2>{ev.title}</h2>
         {ev.sub && <p className="muted">{ev.sub}</p>}
         <p className="reward-body">🎁 {ev.body}</p>
