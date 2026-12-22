@@ -151,8 +151,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: /Quests/ }));
-    const card = screen.getByText('Shower').closest('.quest') as HTMLElement;
-    await user.click(within(card).getByText('Edit'));
+    await user.click(within(card('Shower')).getByText('Edit'));
     await user.selectOptions(screen.getByLabelText('Reward'), 'Make yourself a nice drink ☕');
     await user.click(screen.getByText('Save quest'));
     await user.click(screen.getByRole('button', { name: /Today/ }));
