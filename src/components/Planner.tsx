@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData, PlanBlock } from '../types';
-import { allStatuses, blockMinutesFor, parseYmd, uid, ymd } from '../logic';
-import { fmtMinutes } from './Today';
+import { allStatuses, blockMinutesFor, fmtMinutes, parseYmd, uid, ymd } from '../logic';
 import { DayTasks } from './DayTasks';
 
 const toMin = (t: string) => {

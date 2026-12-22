@@ -123,11 +123,27 @@ describe('App', () => {
     await user.clear(times);
     expect(times.value).toBe('');
     await user.type(times, '5');
-    const len = screen.getByLabelText('Session length') as HTMLInputElement;
-    await user.clear(len);
+    const hours = screen.getByLabelText('Session hours') as HTMLInputElement;
+    const mins = screen.getByLabelText('Session minutes') as HTMLInputElement;
+    expect([hours.value, mins.value]).toEqual(['1', '']); // Choreo starts at 60 min
+    await user.clear(hours);
     await user.click(screen.getByText('Save quest'));
     const q = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.find((x: { name: string }) => x.name === 'Choreo session');
     expect(q.target).toBe(5);
     expect(q.minutes).toBeUndefined();
+  });
+
+  it('saves session length from separate hours and minutes', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByText('+ New quest'));
+    await user.type(screen.getByPlaceholderText(/Quest name/), 'Artist date');
+    await user.type(screen.getByLabelText('Times per period'), '1');
+    await user.type(screen.getByLabelText('Session hours'), '1');
+    await user.type(screen.getByLabelText('Session minutes'), '30');
+    await user.click(screen.getByText('Save quest'));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1).minutes).toBe(90);
+    expect(screen.getByText(/once every week · 1 h 30 min/)).toBeInTheDocument();
   });
 });

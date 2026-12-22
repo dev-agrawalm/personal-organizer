@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockMinutesFor, frequencyLabel, periodOf, questStatus, sessionsThisWeek, streakDays, ymd } from './logic';
+import { blockMinutesFor, fmtMinutes, frequencyLabel, periodOf, questStatus, sessionsThisWeek, streakDays, ymd } from './logic';
 import { seedData } from './store';
 import type { Completion, Quest } from './types';
 
@@ -120,5 +120,13 @@ describe('blockMinutesFor', () => {
   it('is 0 (an untimed to-do) without a session length', () => {
     expect(blockMinutesFor(quest())).toBe(0);
     expect(blockMinutesFor(undefined)).toBe(0);
+  });
+});
+
+describe('fmtMinutes', () => {
+  it('formats hours and minutes', () => {
+    expect(fmtMinutes(45)).toBe('45 min');
+    expect(fmtMinutes(60)).toBe('1 h');
+    expect(fmtMinutes(150)).toBe('2 h 30 min');
   });
 });

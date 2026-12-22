@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData, Category, PeriodUnit, Quest } from '../types';
-import { frequencyLabel, questStatus, uid, ymd } from '../logic';
+import { fmtMinutes, frequencyLabel, questStatus, uid, ymd } from '../logic';
 import { Pips } from './QuestCard';
 import type { Sync } from '../store';
 import { Account } from './Account';
@@ -81,7 +81,7 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
                     </div>
                     <div className="quest-line">
                       {frequencyLabel(q)}
-                      {q.minutes ? ` · ${q.minutes} min` : ''}
+                      {q.minutes ? ` · ${fmtMinutes(q.minutes)}` : ''}
                     </div>
                     {q.active && <Pips done={s.done} target={s.target} />}
                     {q.goal && <div className="quest-meta">🎯 {q.goal}</div>}
@@ -124,7 +124,8 @@ function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; o
     emoji: isNew ? '' : q.emoji,
     target: isNew ? '' : String(q.target),
     every: isNew ? '' : String(q.every),
-    minutes: q.minutes ? String(q.minutes) : '',
+    hours: q.minutes && q.minutes >= 60 ? String(Math.floor(q.minutes / 60)) : '',
+    mins: q.minutes && q.minutes % 60 ? String(q.minutes % 60) : '',
     unit: q.unit,
     category: q.category,
     goal: q.goal,
@@ -132,6 +133,10 @@ function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; o
   });
   const [error, setError] = useState('');
   const set = (k: keyof typeof f, v: string) => setF({ ...f, [k]: v });
+  const duration = (h: string, m: string) => {
+    const total = Math.round((Number(h) || 0) * 60 + (Number(m) || 0));
+    return total > 0 ? total : undefined;
+  };
   const num = (v: string) => (v.trim() && Number(v) >= 1 ? Math.round(Number(v)) : undefined);
 
   const submit = (e: React.FormEvent) => {
@@ -146,7 +151,7 @@ function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; o
       target,
       every: num(f.every) ?? 1,
       unit: f.unit,
-      minutes: num(f.minutes),
+      minutes: duration(f.hours, f.mins),
       category: f.category,
       goal: f.goal,
       reward: f.reward,
@@ -175,7 +180,8 @@ function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; o
       <div className="row wrap">
         <label>
           Session length
-          <input type="number" min={1} max={600} placeholder="none" aria-label="Session length" value={f.minutes} onChange={(e) => set('minutes', e.target.value)} /> min{' '}
+          <input type="number" min={0} max={23} placeholder="0" aria-label="Session hours" value={f.hours} onChange={(e) => set('hours', e.target.value)} /> h
+          <input type="number" min={0} max={59} placeholder="0" aria-label="Session minutes" value={f.mins} onChange={(e) => set('mins', e.target.value)} /> min{' '}
           <span className="muted small">(optional)</span>
         </label>
         <label>

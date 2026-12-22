@@ -113,3 +113,11 @@ fun sessionsThisWeek(completions: List<Completion>, on: LocalDate, zone: ZoneId 
     val monday = on.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     return completions.count { !it.at.atZone(zone).toLocalDate().isBefore(monday) }
 }
+
+/** 45 → "45 min", 60 → "1 h", 90 → "1 h 30 min" (same as the web app). */
+fun fmtMinutes(m: Int): String {
+    if (m < 60) return "$m min"
+    val h = m / 60
+    val r = m % 60
+    return if (r > 0) "$h h $r min" else "$h h"
+}

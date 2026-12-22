@@ -158,3 +158,11 @@ export function daysUntil(end: Date, on: Date): string {
   if (n === 2) return 'ends tomorrow';
   return `${n} days left`;
 }
+
+/** 45 → "45 min", 60 → "1 h", 90 → "1 h 30 min". */
+export function fmtMinutes(m: number): string {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}

@@ -69,15 +69,22 @@ class QuestWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = Repo(context)
         provideContent {
-            currentState<Preferences>()[VERSION] // recompose when the data version changes
-            Content(repo)
+            // Read everything fresh on each recomposition and pass plain values down.
+            // (Passing `repo` itself let Compose skip Content, so taps never showed up.)
+            val version = currentState<Preferences>()[VERSION] ?: 0L
+            val signedIn = repo.api.session != null
+            val note = when {
+                !signedIn -> null
+                repo.bannerFresh && repo.banner != null -> repo.banner
+                else -> repo.lastError
+            }
+            Content(signedIn, repo.cached, note, version)
         }
     }
 
     @Composable
-    private fun Content(repo: Repo) {
-        val signedIn = repo.api.session != null
-        val state = repo.cached
+    @Suppress("UNUSED_PARAMETER")
+    private fun Content(signedIn: Boolean, state: AppState?, note: String?, version: Long) {
         val open = actionStartIntent(Intent(Intent.ACTION_VIEW, Uri.parse(WEB_URL)))
 
         Column(GlanceModifier.fillMaxSize().background(Bg).cornerRadius(20.dp).padding(12.dp)) {
@@ -90,14 +97,9 @@ class QuestWidget : GlanceAppWidget() {
                 )
                 Text("⟳", GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()), style = TextStyle(color = Muted, fontSize = 18.sp))
             }
-            val note = when {
-                !signedIn -> null
-                repo.bannerFresh && repo.banner != null -> repo.banner
-                else -> repo.lastError
-            }
-            note?.let {
+            if (signedIn) {
                 Spacer(GlanceModifier.height(6.dp))
-                Text(it, maxLines = 2, style = TextStyle(color = Gold, fontSize = 12.sp))
+                Text(note ?: "Tap +1 to log one session.", maxLines = 2, style = TextStyle(color = if (note != null) Gold else Muted, fontSize = 12.sp))
             }
             Spacer(GlanceModifier.height(8.dp))
 
@@ -149,14 +151,14 @@ class QuestWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(8.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     Text(q.name, maxLines = 1, style = TextStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold))
-                    Text("${s.done}/${s.target} ${periodLabel(q)}" + (q.minutes?.let { " · $it min" } ?: ""), maxLines = 1, style = TextStyle(color = Muted, fontSize = 12.sp))
+                    Text("${s.done}/${s.target} ${periodLabel(q)}" + (q.minutes?.let { " · " + fmtMinutes(it) } ?: ""), maxLines = 1, style = TextStyle(color = Muted, fontSize = 12.sp))
                 }
                 Box(
                     GlanceModifier.size(40.dp).background(Accent).cornerRadius(12.dp)
                         .clickable(actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("✓", style = TextStyle(color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                    Text("+1", style = TextStyle(color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold))
                 }
             }
         }

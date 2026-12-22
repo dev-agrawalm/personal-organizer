@@ -132,10 +132,3 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
     </div>
   );
 }
-
-export function fmtMinutes(m: number) {
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r ? `${h} h ${r} min` : `${h} h`;
-}

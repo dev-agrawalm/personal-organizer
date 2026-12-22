@@ -89,4 +89,10 @@ class LogicTest {
     @Test fun countsSessionsSinceMonday() {
         assertEquals(2, sessionsThisWeek(listOf(done("2026-12-13"), done("2026-12-14"), done("2026-12-16")), d("2026-12-16"), zone))
     }
+
+    @Test fun formatsDurations() {
+        assertEquals("45 min", fmtMinutes(45))
+        assertEquals("1 h", fmtMinutes(60))
+        assertEquals("2 h 30 min", fmtMinutes(150))
+    }
 }
