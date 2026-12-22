@@ -86,15 +86,7 @@ class LogicTest {
         assertEquals(2, status(quest(unit = "day", target = 2, createdAt = "2026-12-20"), "2026-12-20").target)
     }
 
-    @Test fun levels() {
-        assertEquals(Level(1, 0, 50), levelInfo(0))
-        assertEquals(1, levelInfo(49).level)
-        assertEquals(Level(2, 0, 100), levelInfo(50))
-        assertEquals(Level(3, 0, 150), levelInfo(150))
-        assertEquals(XP_PER_SESSION, xpFor(quest()))
-    }
-
-    @Test fun totalXpSkipsDeletedQuests() {
-        assertEquals(XP_PER_SESSION, totalXp(listOf(quest()), listOf(done("2026-12-16"), done("2026-12-16", "deleted"))))
+    @Test fun countsSessionsSinceMonday() {
+        assertEquals(2, sessionsThisWeek(listOf(done("2026-12-13"), done("2026-12-14"), done("2026-12-16")), d("2026-12-16"), zone))
     }
 }

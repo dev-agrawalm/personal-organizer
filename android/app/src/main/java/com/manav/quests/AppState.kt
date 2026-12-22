@@ -10,6 +10,8 @@ import java.util.UUID
  * The web app's AppData JSON. We keep the raw object so fields this app doesn't know about
  * survive a round trip, and only read/append what the widget needs.
  */
+data class DayTask(val id: String, val date: LocalDate, val title: String, val start: String?, val done: Boolean)
+
 class AppState(val json: JSONObject) {
     val quests: List<Quest> by lazy {
         val arr = json.optJSONArray("quests") ?: JSONArray()
@@ -36,6 +38,29 @@ class AppState(val json: JSONObject) {
             val o = arr.getJSONObject(i)
             runCatching { Completion(o.getString("questId"), Instant.parse(o.getString("at"))) }.getOrNull()
         }
+    }
+
+    /** One-off tasks for a specific day (web app: DayTask). */
+    val tasks: List<DayTask> by lazy {
+        val arr = json.optJSONArray("tasks") ?: JSONArray()
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            DayTask(o.getString("id"), LocalDate.parse(o.getString("date")), o.optString("title"), o.optString("start").ifEmpty { null }, o.optBoolean("done"))
+        }
+    }
+
+    fun tasksOn(day: LocalDate): List<DayTask> = tasks.filter { it.date == day }.sortedBy { it.start ?: "99" }
+
+    /** A copy with one day task's done flag flipped, stamped as the newest edit. */
+    fun withTaskToggled(taskId: String, nowMs: Long): AppState {
+        val copy = JSONObject(json.toString())
+        val arr = copy.optJSONArray("tasks") ?: return this
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.getString("id") == taskId) o.put("done", !o.optBoolean("done"))
+        }
+        copy.put("updatedAt", nowMs)
+        return AppState(copy)
     }
 
     val rewards: List<String> by lazy {

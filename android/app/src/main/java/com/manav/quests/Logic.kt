@@ -108,26 +108,8 @@ fun allStatuses(quests: List<Quest>, completions: List<Completion>, on: LocalDat
         .map { questStatus(it, completions, on, zone) }
         .sortedWith(compareByDescending<QuestStatus> { it.urgency }.thenBy { it.quest.name })
 
-const val XP_PER_SESSION = 20
-
-@Suppress("UNUSED_PARAMETER")
-fun xpFor(q: Quest): Int = XP_PER_SESSION
-
-data class Level(val level: Int, val into: Int, val need: Int)
-
-fun levelInfo(xp: Int): Level {
-    var level = 1
-    var floor = 0
-    var need = 50
-    while (xp >= floor + need) {
-        floor += need
-        level++
-        need = 50 * level
-    }
-    return Level(level, xp - floor, need)
-}
-
-fun totalXp(quests: List<Quest>, completions: List<Completion>): Int {
-    val byId = quests.associateBy { it.id }
-    return completions.sumOf { c -> byId[c.questId]?.let { xpFor(it) } ?: 0 }
+/** Quest sessions logged since Monday. */
+fun sessionsThisWeek(completions: List<Completion>, on: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Int {
+    val monday = on.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    return completions.count { !it.at.atZone(zone).toLocalDate().isBefore(monday) }
 }

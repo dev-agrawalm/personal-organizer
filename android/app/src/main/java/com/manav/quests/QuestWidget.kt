@@ -61,6 +61,7 @@ private val White = c(Color.White)
 
 private val VERSION = longPreferencesKey("v")
 private val QUEST_ID = ActionParameters.Key<String>("questId")
+private val TASK_ID = ActionParameters.Key<String>("taskId")
 
 class QuestWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -81,9 +82,9 @@ class QuestWidget : GlanceAppWidget() {
 
         Column(GlanceModifier.fillMaxSize().background(Bg).cornerRadius(20.dp).padding(12.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val lvl = state?.let { levelInfo(totalXp(it.quests, it.completions)) }
+                val week = state?.let { sessionsThisWeek(it.completions, LocalDate.now()) }
                 Text(
-                    "⚔️ Today" + (lvl?.let { "  ·  Lv ${it.level}" } ?: ""),
+                    "⚔️ Today" + (week?.let { "  ·  $it this week" } ?: ""),
                     GlanceModifier.defaultWeight().clickable(open),
                     style = TextStyle(color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 )
@@ -110,14 +111,29 @@ class QuestWidget : GlanceAppWidget() {
             }
 
             val due = allStatuses(state.quests, state.completions, LocalDate.now()).filter { !it.complete && it.neededToday > 0 }
-            if (due.isEmpty()) {
+            val tasks = state.tasksOn(LocalDate.now()).filter { !it.done }
+            if (due.isEmpty() && tasks.isEmpty()) {
                 Text("All caught up ✨", style = TextStyle(color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold))
                 Text("Open the app for bonus quests.", GlanceModifier.clickable(open), style = TextStyle(color = Muted, fontSize = 12.sp))
             } else {
                 LazyColumn {
+                    items(tasks, itemId = { ("t" + it.id).hashCode().toLong() }) { t -> TaskRow(t) }
                     items(due, itemId = { it.quest.id.hashCode().toLong() }) { s -> QuestRow(s) }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun TaskRow(t: DayTask) {
+        Row(
+            GlanceModifier.fillMaxWidth().padding(bottom = 6.dp).background(Row2).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 8.dp)
+                .clickable(actionRunCallback<ToggleTaskAction>(actionParametersOf(TASK_ID to t.id))),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("☐", style = TextStyle(color = Gold, fontSize = 18.sp))
+            Spacer(GlanceModifier.width(8.dp))
+            Text((t.start?.let { "$it  " } ?: "") + t.title, GlanceModifier.defaultWeight(), maxLines = 1, style = TextStyle(color = Ink, fontSize = 14.sp))
         }
     }
 
@@ -171,6 +187,14 @@ class CompleteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[QUEST_ID] ?: return
         Repo(context).complete(id)
+        QuestWidget.redraw(context)
+    }
+}
+
+class ToggleTaskAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[TASK_ID] ?: return
+        Repo(context).toggleTask(id)
         QuestWidget.redraw(context)
     }
 }

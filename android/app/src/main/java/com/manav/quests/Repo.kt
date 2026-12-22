@@ -45,13 +45,22 @@ class Repo(private val ctx: Context) {
         save(next)
         val after = questStatus(before.quest, next.completions, today)
         val q = before.quest
-        val lvlBefore = levelInfo(totalXp(base.quests, base.completions)).level
-        val lvlAfter = levelInfo(totalXp(next.quests, next.completions)).level
-        banner = when {
-            lvlAfter > lvlBefore -> "⭐ Level $lvlAfter! ${pickReward(next, "")}"
-            !before.complete && after.complete -> "🎉 ${q.name} goal met! ${pickReward(next, q.reward)}"
-            else -> "${q.emoji} +${xpFor(q)} XP · ${after.done}/${after.target} ${periodLabel(q)}"
+        banner = if (!before.complete && after.complete) "🎉 ${q.name} goal met! ${pickReward(next, q.reward)}"
+        else "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
+        try {
+            api.pushState(next)
+            lastError = null
+        } catch (e: Exception) {
+            lastError = "Couldn't sync, will retry"
+            SyncWorker.retryPush(ctx)
         }
+    }
+
+    /** Ticks a one-off day task on or off. */
+    suspend fun toggleTask(taskId: String) {
+        val base = runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
+        val next = base.withTaskToggled(taskId, maxOf(System.currentTimeMillis(), base.updatedAt + 1))
+        save(next)
         try {
             api.pushState(next)
             lastError = null
