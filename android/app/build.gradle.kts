@@ -23,9 +23,9 @@ android {
         if (ks != null) {
             create("release") {
                 storeFile = file(ks)
-                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")?.trim()
                 keyAlias = "quests"
-                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")?.trim()
             }
         }
     }
