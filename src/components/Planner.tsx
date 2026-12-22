@@ -22,8 +22,10 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
   const canComplete = date <= todayStr;
 
   const qById = new Map(data.quests.map((q) => [q.id, q]));
-  const blocks = data.blocks.filter((b) => b.date === date).sort((a, b) => a.start.localeCompare(b.start));
-  const plannedCount = (qid: string) => blocks.filter((b) => b.questId === qid && !b.done).length;
+  const dayBlocks = data.blocks.filter((b) => b.date === date);
+  const blocks = dayBlocks.filter((b) => b.minutes > 0).sort((a, b) => a.start.localeCompare(b.start));
+  const todos = dayBlocks.filter((b) => b.minutes === 0);
+  const plannedCount = (qid: string) => dayBlocks.filter((b) => b.questId === qid && !b.done).length;
 
   const statuses = allStatuses(data, date === todayStr ? new Date() : day);
   const suggestions = statuses
@@ -45,7 +47,8 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
   const addBlock = (questId: string, start?: string) => {
     const q = qById.get(questId);
     if (!q) return;
-    const b: PlanBlock = { id: uid(), date, start: start ?? toTime(endOfPlan()), questId, minutes: blockMinutesFor(questId, data.blocks), done: false };
+    const minutes = blockMinutesFor(q);
+    const b: PlanBlock = { id: uid(), date, start: minutes ? (start ?? toTime(endOfPlan())) : '', questId, minutes, done: false };
     actions.update((d) => ({ ...d, blocks: [...d.blocks, b] }));
   };
 
@@ -60,7 +63,11 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
     const skipped: string[] = [];
     for (const { s, left } of suggestions) {
       for (let i = 0; i < left; i++) {
-        const len = blockMinutesFor(s.quest.id, data.blocks);
+        const len = blockMinutesFor(s.quest);
+        if (!len) {
+          add.push({ id: uid(), date, start: '', questId: s.quest.id, minutes: 0, done: false });
+          continue;
+        }
         if (t + len > stop) {
           skipped.push(s.quest.name);
           continue;
@@ -77,6 +84,10 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
     actions.update((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === id ? { ...b, ...p } : b)) }));
   const remove = (id: string) => actions.update((d) => ({ ...d, blocks: d.blocks.filter((b) => b.id !== id) }));
   const clearDay = () => actions.update((d) => ({ ...d, blocks: d.blocks.filter((b) => b.date !== date || b.done) }));
+  const completeBlock = (b: PlanBlock) => {
+    const at = date === todayStr ? new Date() : new Date(`${date}T${b.start || '12:00'}`);
+    actions.complete(b.questId, { blockId: b.id, at });
+  };
 
   const undo = (b: PlanBlock) => {
     const c = data.completions.find((x) => x.blockId === b.id);
@@ -142,13 +153,13 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
       <section>
         <h3 className="section-title">
           🗓️ Schedule {blocks.length > 0 && <span className="muted">· {fmtMinutes(total)}</span>}
-          {blocks.some((b) => !b.done) && (
+          {dayBlocks.some((b) => !b.done) && (
             <button className="link" onClick={clearDay}>
               clear
             </button>
           )}
         </h3>
-        {blocks.length === 0 && <p className="muted empty">No blocks yet. Tap a suggestion or add any quest below.</p>}
+        {dayBlocks.length === 0 && <p className="muted empty">No blocks yet. Tap a suggestion or add any quest below.</p>}
         <div className="timeline">
           {blocks.map((b) => {
             const q = qById.get(b.questId);
@@ -193,10 +204,7 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
                       <button
                         className="btn primary"
                         title="Complete"
-                        onClick={() => {
-                          const at = date === todayStr ? new Date() : new Date(`${date}T${b.start}`);
-                          actions.complete(q.id, { blockId: b.id, at });
-                        }}
+                        onClick={() => completeBlock(b)}
                       >
                         ✓
                       </button>
@@ -211,6 +219,43 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
           })}
         </div>
       </section>
+
+      {todos.length > 0 && (
+        <section>
+          <h3 className="section-title">✅ To-dos (no set time)</h3>
+          <div className="timeline">
+            {todos.map((b) => {
+              const q = qById.get(b.questId);
+              if (!q) return null;
+              return (
+                <div key={b.id} className={`block card cat-${q.category} ${b.done ? 'done' : ''}`}>
+                  <div className="block-main">
+                    <div className="quest-name">
+                      {q.emoji} {q.name}
+                    </div>
+                  </div>
+                  {b.done ? (
+                    <button className="link" onClick={() => undo(b)}>
+                      undo
+                    </button>
+                  ) : (
+                    <>
+                      {canComplete && (
+                        <button className="btn primary" title="Complete" onClick={() => completeBlock(b)}>
+                          ✓
+                        </button>
+                      )}
+                      <button className="btn ghost" title="Remove" onClick={() => remove(b.id)}>
+                        ✕
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <h3 className="section-title">➕ Add any quest</h3>
@@ -233,7 +278,11 @@ function AddAny({ data, onAdd, defaultStart }: { data: AppData; onAdd: (qid: str
           </option>
         ))}
       </select>
-      <input type="time" value={start || defaultStart} onChange={(e) => setStart(e.target.value)} />
+      {active.find((q) => q.id === qid)?.minutes ? (
+        <input type="time" value={start || defaultStart} onChange={(e) => setStart(e.target.value)} />
+      ) : (
+        <span className="muted small">to-do</span>
+      )}
       <button
         className="btn primary"
         disabled={!qid}

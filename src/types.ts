@@ -14,6 +14,8 @@ export interface Quest {
   unit: PeriodUnit;
   /** The long-term end goal this quest serves */
   goal: string;
+  /** Optional session length in minutes. Without one the quest is a simple done/not-done task. */
+  minutes?: number;
   /** Optional custom reward when the period goal is met */
   reward: string;
   active: boolean;
@@ -32,6 +34,7 @@ export interface PlanBlock {
   date: string; // YYYY-MM-DD
   start: string; // HH:MM
   questId: string;
+  /** 0 = a to-do with no time slot (quest has no session length) */
   minutes: number;
   done: boolean;
 }

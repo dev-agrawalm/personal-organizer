@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { XP_PER_SESSION, blockMinutesFor, DEFAULT_BLOCK_MINUTES, frequencyLabel, levelInfo, periodOf, questStatus, streakDays, totalXp, xpFor, ymd } from './logic';
+import { XP_PER_SESSION, blockMinutesFor, frequencyLabel, levelInfo, periodOf, questStatus, streakDays, totalXp, xpFor, ymd } from './logic';
 import { seedData } from './store';
 import type { Completion, Quest } from './types';
 
@@ -127,12 +127,9 @@ describe('frequencyLabel', () => {
 });
 
 describe('blockMinutesFor', () => {
-  const b = (date: string, start: string, minutes: number, questId = 'q') => ({ id: date + start, date, start, questId, minutes, done: false });
-  it('defaults when the quest was never planned', () => {
-    expect(blockMinutesFor('q', [])).toBe(DEFAULT_BLOCK_MINUTES);
-  });
-  it('reuses the most recently planned length for that quest', () => {
-    const blocks = [b('2026-12-20', '18:00', 45), b('2026-12-21', '09:00', 60), b('2026-12-21', '08:00', 15), b('2026-12-22', '09:00', 90, 'other')];
-    expect(blockMinutesFor('q', blocks)).toBe(60);
+  it('uses the quest’s session length', () => expect(blockMinutesFor(quest({ minutes: 45 }))).toBe(45));
+  it('is 0 (an untimed to-do) without a session length', () => {
+    expect(blockMinutesFor(quest())).toBe(0);
+    expect(blockMinutesFor(undefined)).toBe(0);
   });
 });

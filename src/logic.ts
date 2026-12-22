@@ -1,4 +1,4 @@
-import type { AppData, Completion, PlanBlock, Quest } from './types';
+import type { AppData, Completion, Quest } from './types';
 
 const DAY = 86_400_000;
 
@@ -139,14 +139,9 @@ export function xpFor(_q: Quest): number {
   return XP_PER_SESSION;
 }
 
-/** Default length of a planned block when the quest has never been planned before. */
-export const DEFAULT_BLOCK_MINUTES = 30;
-
-/** A planned block's length: whatever was last used for this quest, else the default. */
-export function blockMinutesFor(questId: string, blocks: PlanBlock[]): number {
-  let best: PlanBlock | undefined;
-  for (const b of blocks) if (b.questId === questId && (!best || `${b.date}${b.start}` > `${best.date}${best.start}`)) best = b;
-  return best?.minutes ?? DEFAULT_BLOCK_MINUTES;
+/** Length of a planned block for a quest: its session length, or 0 (an untimed to-do). */
+export function blockMinutesFor(q: Quest | undefined): number {
+  return q?.minutes && q.minutes > 0 ? q.minutes : 0;
 }
 
 export function totalXp(data: AppData): number {

@@ -61,4 +61,24 @@ describe('App', () => {
     await user.click(screen.getByText('Save quest'));
     expect(screen.getByText('Groceries')).toBeInTheDocument();
   });
+
+  it('plans a quest without a session length as an untimed to-do', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByText('+ New quest'));
+    await user.type(screen.getByPlaceholderText(/Quest name/), 'Groceries');
+    await user.click(screen.getByText('Save quest'));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1).minutes).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: /Plan/ }));
+    await user.click(screen.getByText('Auto-plan all'));
+    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    const groceries = saved.quests.at(-1);
+    const todo = saved.blocks.find((b: { questId: string }) => b.questId === groceries.id);
+    expect(todo).toMatchObject({ minutes: 0, start: '' });
+    expect(screen.getByText('✅ To-dos (no set time)')).toBeInTheDocument();
+    const shower = saved.quests.find((q: { name: string }) => q.name === 'Shower');
+    expect(saved.blocks.find((b: { questId: string }) => b.questId === shower.id)).toMatchObject({ minutes: 15 });
+  });
 });

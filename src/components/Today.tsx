@@ -31,7 +31,7 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
   const plan = (questId: string) => {
     actions.update((d) => ({
       ...d,
-      blocks: [...d.blocks, { id: uid(), date: today, start: nextHalfHour(), questId, minutes: blockMinutesFor(questId, d.blocks), done: false }],
+      blocks: [...d.blocks, { id: uid(), date: today, start: nextHalfHour(), questId, minutes: blockMinutesFor(qById.get(questId)), done: false }],
     }));
   };
 
@@ -68,7 +68,7 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
                   onClick={() => actions.complete(q.id, { blockId: b.id })}
                   title={b.done ? 'Done' : 'Tap to complete'}
                 >
-                  <b>{b.start}</b> {q.emoji} {q.name} {b.done && '✓'}
+                  <b>{b.minutes > 0 ? b.start : '☐'}</b> {q.emoji} {q.name} {b.done && '✓'}
                 </button>
               );
             })}

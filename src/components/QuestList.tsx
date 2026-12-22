@@ -78,7 +78,8 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
                       {q.name} {!q.active && <span className="tag">paused</span>}
                     </div>
                     <div className="quest-line">
-                      {frequencyLabel(q)} · +{xpFor(q)} XP
+                      {frequencyLabel(q)}
+                      {q.minutes ? ` · ${q.minutes} min` : ''} · +{xpFor(q)} XP
                     </div>
                     {q.active && <Pips done={s.done} target={s.target} />}
                     {q.goal && <div className="quest-meta">🎯 {q.goal}</div>}
@@ -143,6 +144,18 @@ function QuestForm({ q, onSave, onCancel }: { q: Quest; onSave: (q: Quest) => vo
         </label>
       </div>
       <div className="row wrap">
+        <label>
+          Session length
+          <input
+            type="number"
+            min={1}
+            max={600}
+            placeholder="none"
+            value={f.minutes ?? ''}
+            onChange={(e) => set('minutes', e.target.value ? Math.max(1, +e.target.value) : undefined)}
+          />{' '}
+          min <span className="muted small">(optional)</span>
+        </label>
         <label>
           Category
           <select value={f.category} onChange={(e) => set('category', e.target.value as Category)}>
