@@ -34,7 +34,7 @@ export function Plan({ data, actions }: { data: AppData; actions: Actions }) {
 
       <section>
         {todayBlocks.length === 0 && todayTasks.length === 0 && (
-          <p className="muted empty">Nothing planned yet. Tap 🗓️ on a quest in Today, or add a task below.</p>
+          <p className="muted empty">Nothing planned yet. Tap 🗓️ on a quest in Quests, or add a task below.</p>
         )}
         <div className="plan-list">
           {todayBlocks.map((b) => {

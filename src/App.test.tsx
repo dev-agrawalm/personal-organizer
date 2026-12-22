@@ -16,9 +16,9 @@ const card = (name: string) => screen.getAllByText(name)[0].closest('.quest') as
 describe('App', () => {
   it('shows the quest board with seeded quests', () => {
     render(<App />);
-    expect(screen.getByText(/quests? for today/)).toBeInTheDocument();
+    expect(screen.getByText('⚔️ Active quests')).toBeInTheDocument();
     expect(screen.getByText('Brush teeth')).toBeInTheDocument();
-    expect(screen.getByText(/session(s)? this week/)).toBeInTheDocument();
+    expect(screen.queryByText(/quests? for today|session(s)? this week/)).not.toBeInTheDocument();
     expect(screen.queryByText(/XP/)).not.toBeInTheDocument();
   });
 
@@ -29,6 +29,8 @@ describe('App', () => {
     expect(document.querySelector(".toast")).toHaveTextContent("1/2 today");
     const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
     expect(saved.completions).toHaveLength(1);
+    await user.click(screen.getByText('Undo'));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
   });
 
   it('pops a reward when a quest goal is met, and undo removes the session', async () => {
@@ -38,14 +40,23 @@ describe('App', () => {
     expect(screen.getByText('QUEST GOAL COMPLETE')).toBeInTheDocument();
     await user.click(screen.getByText('Claim reward'));
     expect(screen.queryByText('QUEST GOAL COMPLETE')).not.toBeInTheDocument();
-    await user.click(screen.getByText('undo'));
+    expect(screen.getByText('🏆 Completed quests')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(1);
+  });
+
+  it('can undo a goal reached by mistake from the reward popup', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(card('Shower')).getByTitle('Log a session'));
+    await user.click(screen.getByText(/Undo/));
+    expect(screen.queryByText('QUEST GOAL COMPLETE')).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
   });
 
   it('creates a new quest', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByRole('button', { name: /Config/ }));
     await user.click(screen.getByText('+ New quest'));
     await user.type(screen.getByPlaceholderText(/Quest name/), 'Groceries');
     await user.click(screen.getByText('Save quest'));
@@ -61,13 +72,13 @@ describe('App', () => {
   it('loads data saved before day tasks existed', () => {
     localStorage.setItem('quest-scheduler:v1', JSON.stringify({ version: 1, soundOn: false, rewards: [], quests: [], completions: [], blocks: [] }));
     render(<App />);
-    expect(screen.getByText(/All caught up/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing left for today/)).toBeInTheDocument();
   });
 
   it('lets every number field be cleared and retyped when editing', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByRole('button', { name: /Config/ }));
     const card = screen.getByText('Choreo session').closest('.quest') as HTMLElement;
     await user.click(within(card).getByText('Edit'));
     const times = screen.getByLabelText('Times per period') as HTMLInputElement;
@@ -88,7 +99,7 @@ describe('App', () => {
   it('saves session length from separate hours and minutes', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByRole('button', { name: /Config/ }));
     await user.click(screen.getByText('+ New quest'));
     await user.type(screen.getByPlaceholderText(/Quest name/), 'Artist date');
     await user.type(screen.getByLabelText('Times per period'), '1');
@@ -102,11 +113,11 @@ describe('App', () => {
   it('uses the reward picked for a quest, and a random pool reward otherwise', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByRole('button', { name: /Config/ }));
     await user.click(within(card('Shower')).getByText('Edit'));
     await user.selectOptions(screen.getByLabelText('Reward'), 'Make yourself a nice drink ☕');
     await user.click(screen.getByText('Save quest'));
-    await user.click(screen.getByRole('button', { name: /Today/ }));
+    await user.click(screen.getByRole('button', { name: /Quests$/ }));
     await user.click(within(card('Shower')).getByTitle('Log a session'));
     expect(screen.getByText(/Make yourself a nice drink/, { selector: '.reward-body' })).toBeInTheDocument();
   });
@@ -114,7 +125,7 @@ describe('App', () => {
   it('saves a custom reward typed in the editor', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(screen.getByRole('button', { name: /Config/ }));
     await user.click(within(screen.getByText('Shower').closest('.quest') as HTMLElement).getByText('Edit'));
     await user.selectOptions(screen.getByLabelText('Reward'), 'Write my own…');
     await user.type(screen.getByLabelText('Custom reward'), 'Pizza night');
@@ -129,12 +140,14 @@ describe('App', () => {
     expect(within(card('Brush teeth')).getByTitle('Log a session')).toHaveTextContent('+');
   });
 
-  it('shows today’s day tasks on Today and ticks them off', async () => {
+  it('shows day tasks only on the Plan page and ticks them off there', async () => {
     const user = userEvent.setup();
     const d = { ...seedData(), tasks: [{ id: 't1', date: '2026-12-16', title: 'Pick up parcel', done: false }] };
     localStorage.setItem('quest-scheduler:v1', JSON.stringify(d));
     render(<App />);
-    await user.click(screen.getByLabelText('Done: Pick up parcel'));
+    expect(screen.queryByText('Pick up parcel')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Plan/ }));
+    await user.click(screen.getByTitle('Done: Pick up parcel'));
     const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
     expect(saved.tasks[0].done).toBe(true);
     expect(saved.completions).toHaveLength(0);

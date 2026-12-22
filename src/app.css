@@ -190,3 +190,6 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .upcoming { margin-bottom: 12px; }
 .upcoming .kicker { margin: 4px 2px 6px; }
 .btn.planned { border-color: var(--gold); opacity: 1; }
+.toast { display: flex; gap: 12px; align-items: center; }
+.toast-undo { color: var(--text); text-decoration: underline; }
+.reward-undo { display: block; margin: 12px auto 0; }

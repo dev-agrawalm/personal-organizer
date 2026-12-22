@@ -54,7 +54,7 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
   return (
     <div className="view">
       <div className="row between">
-        <h2>📜 Quest log</h2>
+        <h2>⚙️ Config</h2>
         <button className="btn primary" onClick={() => setEditing(blank())}>
           + New quest
         </button>

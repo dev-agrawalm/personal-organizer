@@ -4,9 +4,11 @@ export interface RewardEvent {
   body: string;
   emoji: string;
   sub?: string;
+  /** completion id, to take back an accidental tap */
+  undo?: string;
 }
 
-export function RewardOverlay({ ev, onClose }: { ev: RewardEvent; onClose: () => void }) {
+export function RewardOverlay({ ev, onClose, onUndo }: { ev: RewardEvent; onClose: () => void; onUndo: () => void }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className={`reward ${ev.kind}`} onClick={(e) => e.stopPropagation()}>
@@ -23,6 +25,11 @@ export function RewardOverlay({ ev, onClose }: { ev: RewardEvent; onClose: () =>
         <button className="btn primary" onClick={onClose}>
           Claim reward
         </button>
+        {ev.undo && (
+          <button className="link reward-undo" onClick={onUndo}>
+            Tapped by mistake? Undo
+          </button>
+        )}
       </div>
     </div>
   );

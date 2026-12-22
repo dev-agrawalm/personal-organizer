@@ -15,7 +15,7 @@ export function resolveSync(local: AppData, remote: { updatedAt: number } | null
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'error';
 
 export const SYNC_LABEL: Record<SyncStatus, string> = {
-  local: 'Saved on this device only. Sign in to sync.',
+  local: 'Saved on this device only. Sign in under Config to sync.',
   syncing: 'Syncing…',
   synced: 'Synced',
   offline: 'Offline. Changes will sync when you are back online.',

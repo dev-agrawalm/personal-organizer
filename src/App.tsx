@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAppData } from './store';
-import { periodLabel, questStatus, sessionsThisWeek, streakDays, uid } from './logic';
+import { periodLabel, questStatus, streakDays, uid } from './logic';
 import { playCoin, playFanfare } from './sound';
 import type { AppData } from './types';
 import { SYNC_LABEL, type SyncStatus } from './sync';
@@ -22,14 +22,16 @@ export interface Actions {
 export default function App() {
   const [data, update, sync] = useAppData();
   const [tab, setTab] = useState<Tab>('today');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; undo?: string } | null>(null);
+  const toastTimer = useRef(0);
   const [reward, setReward] = useState<RewardEvent | null>(null);
 
-  const week = sessionsThisWeek(data, new Date());
   const streak = streakDays(data, new Date());
-  const flash = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 2200);
+  /** Shows a short message; with `undo` (a completion id) it offers to take the session back. */
+  const flash = (msg: string, undo?: string) => {
+    window.clearTimeout(toastTimer.current);
+    setToast({ msg, undo });
+    toastTimer.current = window.setTimeout(() => setToast(null), undo ? 4000 : 2200);
   };
 
   const actions: Actions = {
@@ -56,10 +58,11 @@ export default function App() {
           body: pickReward(data, q.reward),
           emoji: q.emoji,
           sub: `${after.done}/${after.target} ${q.unit === 'day' ? 'today' : 'done'}`,
+          undo: c.id,
         });
       } else {
         if (data.soundOn) playCoin();
-        flash(`${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}`);
+        flash(`${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}`, c.id);
       }
     },
     toggleTask(id) {
@@ -86,9 +89,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="hud">
-        <div className="hud-week" title="Quest sessions logged since Monday">
-          ⚔️ <b>{week}</b> session{week === 1 ? '' : 's'} this week
-        </div>
+        <div className="hud-week" />
         <button className={`hud-sync ${sync.status}`} title={SYNC_LABEL[sync.status]} onClick={() => setTab('quests')}>
           {SYNC_ICON[sync.status]}
         </button>
@@ -106,9 +107,9 @@ export default function App() {
       <nav className="tabs">
         {(
           [
-            ['today', '⚔️', 'Today'],
+            ['today', '⚔️', 'Quests'],
             ['plan', '🗓️', 'Plan'],
-            ['quests', '📜', 'Quests'],
+            ['quests', '⚙️', 'Config'],
           ] as const
         ).map(([id, icon, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
@@ -118,8 +119,30 @@ export default function App() {
         ))}
       </nav>
 
-      {toast && <div className="toast">{toast}</div>}
-      {reward && <RewardOverlay ev={reward} onClose={() => setReward(null)} />}
+      {toast && (
+        <div className="toast">
+          {toast.msg}
+          {toast.undo && (
+            <button
+              className="link toast-undo"
+              onClick={() => {
+                actions.undoCompletion(toast.undo!);
+                setToast(null);
+              }}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+      {reward && <RewardOverlay
+          ev={reward}
+          onClose={() => setReward(null)}
+          onUndo={() => {
+            if (reward.undo) actions.undoCompletion(reward.undo);
+            setReward(null);
+          }}
+        />}
     </div>
   );
 }
