@@ -9,6 +9,10 @@ create table if not exists public.app_state (
 
 alter table public.app_state enable row level security;
 
+-- Newer Supabase projects don't expose new tables automatically: allow signed-in users only.
+revoke all on public.app_state from anon;
+grant select, insert, update, delete on public.app_state to authenticated;
+
 drop policy if exists "own row: select" on public.app_state;
 drop policy if exists "own row: insert" on public.app_state;
 drop policy if exists "own row: update" on public.app_state;
