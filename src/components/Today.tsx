@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData } from '../types';
-import { allStatuses, blockMinutesFor, uid, ymd } from '../logic';
+import { allStatuses, ymd } from '../logic';
 import { QuestCard } from './QuestCard';
 import { DayTasks } from './DayTasks';
 
-function nextHalfHour() {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-export function Today({ data, actions, goPlan }: { data: AppData; actions: Actions; goPlan: () => void }) {
+export function Today({ data, actions }: { data: AppData; actions: Actions }) {
   const [showCleared, setShowCleared] = useState(false);
   const now = new Date();
   const today = ymd(now);
@@ -21,7 +15,6 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
   const optional = statuses.filter((s) => !s.complete && s.neededToday === 0);
   const cleared = statuses.filter((s) => s.complete);
 
-  const blocks = data.blocks.filter((b) => b.date === today).sort((a, b) => a.start.localeCompare(b.start));
   const qById = new Map(data.quests.map((q) => [q.id, q]));
   const todaysLog = data.completions
     .filter((c) => ymd(new Date(c.at)) === today)
@@ -29,12 +22,6 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
 
   const dueSessions = due.reduce((n, s) => n + s.neededToday, 0);
 
-  const plan = (questId: string) => {
-    actions.update((d) => ({
-      ...d,
-      blocks: [...d.blocks, { id: uid(), date: today, start: nextHalfHour(), questId, minutes: blockMinutesFor(qById.get(questId)), done: false }],
-    }));
-  };
 
   return (
     <div className="view">
@@ -52,30 +39,6 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
         </div>
       </section>
 
-      {blocks.length > 0 && (
-        <section>
-          <h3 className="section-title">
-            Today's plan <button className="link" onClick={goPlan}>edit</button>
-          </h3>
-          <div className="timeline-mini">
-            {blocks.map((b) => {
-              const q = qById.get(b.questId);
-              if (!q) return null;
-              return (
-                <button
-                  key={b.id}
-                  className={`chip ${b.done ? 'done' : ''}`}
-                  disabled={b.done}
-                  onClick={() => actions.complete(q.id, { blockId: b.id })}
-                  title={b.done ? 'Done' : 'Tap to complete'}
-                >
-                  <b>{b.minutes > 0 ? b.start : '☐'}</b> {q.emoji} {q.name} {b.done && '✓'}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       <DayTasks data={data} actions={actions} date={today} editable={false} />
 
@@ -83,7 +46,7 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
         <h3 className="section-title">⚔️ Active quests</h3>
         {due.length === 0 && <p className="muted empty">Nothing needed to stay on pace today. Pick a bonus quest below or rest up.</p>}
         {due.map((s) => (
-          <QuestCard key={s.quest.id} s={s} onDone={() => actions.complete(s.quest.id)} onPlan={() => plan(s.quest.id)} />
+          <QuestCard key={s.quest.id} s={s} onDone={() => actions.complete(s.quest.id)} />
         ))}
       </section>
 
@@ -91,7 +54,7 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
         <section>
           <h3 className="section-title">🌱 Bonus (you're ahead of pace)</h3>
           {optional.map((s) => (
-            <QuestCard key={s.quest.id} s={s} dim onDone={() => actions.complete(s.quest.id)} onPlan={() => plan(s.quest.id)} />
+            <QuestCard key={s.quest.id} s={s} dim onDone={() => actions.complete(s.quest.id)} />
           ))}
         </section>
       )}

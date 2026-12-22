@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import { seedData } from './store';
 
 // Wednesday 10:00, mid-week so seeded quests (created "today") have real targets for daily ones.
 beforeEach(() => {
@@ -41,18 +42,6 @@ describe('App', () => {
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
   });
 
-  it('auto-plans the day without running past the end time', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole('button', { name: /Plan/ }));
-    await user.click(screen.getByText('Auto-plan all'));
-    const blocks = document.querySelectorAll('.block');
-    expect(blocks.length).toBeGreaterThan(0);
-    const times = [...document.querySelectorAll<HTMLInputElement>('.block .time')].map((i) => i.value);
-    expect(times).toEqual([...times].sort());
-    expect(times.every((t) => t >= '10:00' && t < '22:00')).toBe(true);
-  });
-
   it('creates a new quest', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -67,43 +56,6 @@ describe('App', () => {
     const q = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1);
     expect(q).toMatchObject({ name: 'Groceries', emoji: '⭐', target: 3, every: 1, unit: 'week' });
     expect(q.minutes).toBeUndefined();
-  });
-
-  it('plans a quest without a session length as an untimed to-do', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole('button', { name: /Quests/ }));
-    await user.click(screen.getByText('+ New quest'));
-    await user.type(screen.getByPlaceholderText(/Quest name/), 'Groceries');
-    await user.type(screen.getByLabelText('Times per period'), '1');
-    await user.click(screen.getByText('Save quest'));
-    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1).minutes).toBeUndefined();
-
-    await user.click(screen.getByRole('button', { name: /Plan/ }));
-    await user.click(screen.getByText('Auto-plan all'));
-    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
-    const groceries = saved.quests.at(-1);
-    const todo = saved.blocks.find((b: { questId: string }) => b.questId === groceries.id);
-    expect(todo).toMatchObject({ minutes: 0, start: '' });
-    expect(screen.getByText('✅ To-dos (no set time)')).toBeInTheDocument();
-    const shower = saved.quests.find((q: { name: string }) => q.name === 'Shower');
-    expect(saved.blocks.find((b: { questId: string }) => b.questId === shower.id)).toMatchObject({ minutes: 15 });
-  });
-
-  it('adds a one-off task for a day in the planner and ticks it off on Today', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole('button', { name: /Plan/ }));
-    await user.type(screen.getByPlaceholderText(/Add a task or chore/), 'Pick up parcel');
-    await user.click(screen.getByText('Add task'));
-    let saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
-    expect(saved.tasks).toEqual([expect.objectContaining({ title: 'Pick up parcel', date: '2026-12-16', done: false })]);
-
-    await user.click(screen.getByRole('button', { name: /Today/ }));
-    await user.click(screen.getByLabelText('Done: Pick up parcel'));
-    saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
-    expect(saved.tasks[0].done).toBe(true);
-    expect(saved.completions).toHaveLength(0); // tasks aren't quest sessions
   });
 
   it('loads data saved before day tasks existed', () => {
@@ -175,5 +127,22 @@ describe('App', () => {
     render(<App />);
     expect(within(card('Shower')).getByTitle('Log a session')).toHaveTextContent('✓');
     expect(within(card('Brush teeth')).getByTitle('Log a session')).toHaveTextContent('+');
+  });
+
+  it('shows today’s day tasks on Today and ticks them off', async () => {
+    const user = userEvent.setup();
+    const d = { ...seedData(), tasks: [{ id: 't1', date: '2026-12-16', title: 'Pick up parcel', done: false }] };
+    localStorage.setItem('quest-scheduler:v1', JSON.stringify(d));
+    render(<App />);
+    await user.click(screen.getByLabelText('Done: Pick up parcel'));
+    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(saved.tasks[0].done).toBe(true);
+    expect(saved.completions).toHaveLength(0);
+  });
+
+  it('has no way into the Plan page for now', () => {
+    render(<App />);
+    expect(screen.queryByRole('button', { name: /Plan/ })).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Add to today's plan")).not.toBeInTheDocument();
   });
 });

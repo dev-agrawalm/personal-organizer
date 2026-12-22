@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.ActionParameters
@@ -63,11 +62,6 @@ private val White = c(Color.White)
 private val VERSION = longPreferencesKey("v")
 private val QUEST_ID = ActionParameters.Key<String>("questId")
 private val TASK_ID = ActionParameters.Key<String>("taskId")
-private val BLOCK_ID = ActionParameters.Key<String>("blockId")
-private val VIEW_PARAM = ActionParameters.Key<String>("view")
-private val VIEW = stringPreferencesKey("view")
-private const val VIEW_QUESTS = "quests"
-private const val VIEW_PLAN = "plan"
 
 class QuestWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -78,29 +72,25 @@ class QuestWidget : GlanceAppWidget() {
             // Read everything fresh on each recomposition and pass plain values down.
             // (Passing `repo` itself let Compose skip Content, so taps never showed up.)
             val prefs = currentState<Preferences>()
-            val view = prefs[VIEW] ?: VIEW_QUESTS
             val signedIn = repo.api.session != null
             val note = when {
                 !signedIn -> null
                 repo.bannerFresh && repo.banner != null -> repo.banner
                 else -> repo.lastError
             }
-            Content(view, signedIn, repo.cached, note, prefs[VERSION] ?: 0L)
+            Content(signedIn, repo.cached, note, prefs[VERSION] ?: 0L)
         }
     }
 
     @Composable
     @Suppress("UNUSED_PARAMETER")
-    private fun Content(view: String, signedIn: Boolean, state: AppState?, note: String?, version: Long) {
+    private fun Content(signedIn: Boolean, state: AppState?, note: String?, version: Long) {
         val open = actionStartIntent(Intent(Intent.ACTION_VIEW, Uri.parse(WEB_URL)))
         val today = LocalDate.now()
 
         Column(GlanceModifier.fillMaxSize().background(Bg).cornerRadius(20.dp).padding(12.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Tab("⚔️ Quests", VIEW_QUESTS, view)
-                Spacer(GlanceModifier.width(6.dp))
-                Tab("🗓️ Plan", VIEW_PLAN, view)
-                Spacer(GlanceModifier.defaultWeight())
+                Text("⚔️ Today", GlanceModifier.defaultWeight().clickable(open), style = TextStyle(color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold))
                 Text("⟳", GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()), style = TextStyle(color = Muted, fontSize = 18.sp))
             }
             if (signedIn && state != null) {
@@ -124,29 +114,28 @@ class QuestWidget : GlanceAppWidget() {
                 return@Column
             }
 
-            if (view == VIEW_PLAN) PlanView(state, today) else QuestsView(state, today)
+            TodayView(state, today)
         }
     }
 
     @Composable
-    private fun Tab(label: String, id: String, current: String) {
-        val on = id == current
-        Text(
-            label,
-            GlanceModifier.background(if (on) Accent else Row2).cornerRadius(10.dp).padding(horizontal = 10.dp, vertical = 5.dp)
-                .clickable(actionRunCallback<SetViewAction>(actionParametersOf(VIEW_PARAM to id))),
-            style = TextStyle(color = if (on) White else Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-        )
-    }
-
-    @Composable
-    private fun QuestsView(state: AppState, today: LocalDate) {
+    private fun TodayView(state: AppState, today: LocalDate) {
         val due = allStatuses(state.quests, state.completions, today).filter { !it.complete && it.neededToday > 0 }
-        if (due.isEmpty()) {
-            Empty("All quests on pace ✨", "Open the app for bonus quests.")
+        val tasks = state.tasksOn(today).filter { !it.done }
+        if (due.isEmpty() && tasks.isEmpty()) {
+            Empty("All caught up ✨", "Open the app for bonus quests.")
             return
         }
         LazyColumn {
+            items(tasks, itemId = { ("t" + it.id).hashCode().toLong() }) { t ->
+                ItemRow(
+                    icon = "📝",
+                    title = t.title,
+                    subtitle = t.start?.let { "Task · $it" } ?: "Task",
+                    button = "✓",
+                    action = actionRunCallback<ToggleTaskAction>(actionParametersOf(TASK_ID to t.id)),
+                )
+            }
             items(due, itemId = { it.quest.id.hashCode().toLong() }) { s ->
                 val q = s.quest
                 ItemRow(
@@ -156,40 +145,6 @@ class QuestWidget : GlanceAppWidget() {
                     button = if (q.target == 1) "✓" else "+",
                     action = actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id)),
                 )
-            }
-        }
-    }
-
-    @Composable
-    private fun PlanView(state: AppState, today: LocalDate) {
-        val quests = state.quests.associateBy { it.id }
-        val items = planItems(state, today)
-        if (items.isEmpty()) {
-            Empty("Nothing planned for today", "Plan your day in the app.")
-            return
-        }
-        LazyColumn {
-            items(items, itemId = { it.key.hashCode().toLong() }) { item ->
-                when (item) {
-                    is PlanItem.Block -> {
-                        val q = quests[item.block.questId]
-                        val b = item.block
-                        ItemRow(
-                            icon = q?.emoji ?: "⭐",
-                            title = q?.name ?: "Quest",
-                            subtitle = if (b.minutes > 0) "${b.start}–${endTime(b.start, b.minutes)}" else "To-do",
-                            button = "✓",
-                            action = actionRunCallback<CompleteBlockAction>(actionParametersOf(BLOCK_ID to b.id)),
-                        )
-                    }
-                    is PlanItem.Task -> ItemRow(
-                        icon = "📝",
-                        title = item.task.title,
-                        subtitle = item.task.start?.let { "Task · $it" } ?: "Task",
-                        button = "✓",
-                        action = actionRunCallback<ToggleTaskAction>(actionParametersOf(TASK_ID to item.task.id)),
-                    )
-                }
             }
         }
     }
@@ -248,22 +203,6 @@ class CompleteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[QUEST_ID] ?: return
         Repo(context).complete(id)
-        QuestWidget.redraw(context)
-    }
-}
-
-class SetViewAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val view = parameters[VIEW_PARAM] ?: return
-        updateAppWidgetState(context, glanceId) { it[VIEW] = view }
-        QuestWidget().update(context, glanceId)
-    }
-}
-
-class CompleteBlockAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val id = parameters[BLOCK_ID] ?: return
-        Repo(context).completeBlock(id)
         QuestWidget.redraw(context)
     }
 }
