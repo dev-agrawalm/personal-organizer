@@ -99,7 +99,7 @@ class QuestWidget : GlanceAppWidget() {
             }
             if (signedIn) {
                 Spacer(GlanceModifier.height(6.dp))
-                Text(note ?: "Tap + to log one session.", maxLines = 2, style = TextStyle(color = if (note != null) Gold else Muted, fontSize = 12.sp))
+                Text(note ?: "Tap ✓ or + to log a session.", maxLines = 2, style = TextStyle(color = if (note != null) Gold else Muted, fontSize = 12.sp))
             }
             Spacer(GlanceModifier.height(8.dp))
 
@@ -128,14 +128,25 @@ class QuestWidget : GlanceAppWidget() {
 
     @Composable
     private fun TaskRow(t: DayTask) {
-        Row(
-            GlanceModifier.fillMaxWidth().padding(bottom = 6.dp).background(Row2).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 8.dp)
-                .clickable(actionRunCallback<ToggleTaskAction>(actionParametersOf(TASK_ID to t.id))),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("☐", style = TextStyle(color = Gold, fontSize = 18.sp))
-            Spacer(GlanceModifier.width(8.dp))
-            Text((t.start?.let { "$it  " } ?: "") + t.title, GlanceModifier.defaultWeight(), maxLines = 1, style = TextStyle(color = Ink, fontSize = 14.sp))
+        Column(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Row(
+                GlanceModifier.fillMaxWidth().background(Row2).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("📝", style = TextStyle(fontSize = 20.sp))
+                Spacer(GlanceModifier.width(8.dp))
+                Column(GlanceModifier.defaultWeight()) {
+                    Text(t.title, maxLines = 1, style = TextStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                    Text(t.start?.let { "Task · $it" } ?: "Task", maxLines = 1, style = TextStyle(color = Muted, fontSize = 12.sp))
+                }
+                Box(
+                    GlanceModifier.size(40.dp).background(Accent).cornerRadius(12.dp)
+                        .clickable(actionRunCallback<ToggleTaskAction>(actionParametersOf(TASK_ID to t.id))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("✓", style = TextStyle(color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                }
+            }
         }
     }
 
@@ -158,7 +169,7 @@ class QuestWidget : GlanceAppWidget() {
                         .clickable(actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("+", style = TextStyle(color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+                    Text(if (q.target == 1) "✓" else "+", style = TextStyle(color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold))
                 }
             }
         }

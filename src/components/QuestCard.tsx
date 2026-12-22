@@ -56,7 +56,7 @@ export function QuestCard({
       </div>
       <div className="quest-actions">
         <button className="btn primary" onClick={onDone} title="Log a session">
-          ✓
+          {q.target === 1 ? '✓' : '+'}
         </button>
         {onPlan && (
           <button className="btn ghost" onClick={onPlan} title="Add to today's plan">

@@ -170,5 +170,10 @@ describe('App', () => {
     const q = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.find((x: { name: string }) => x.name === 'Shower');
     expect(q.reward).toBe('Pizza night');
   });
-});
 
+  it('shows ✓ for single-session quests and + for multi-session ones', () => {
+    render(<App />);
+    expect(within(card('Shower')).getByTitle('Log a session')).toHaveTextContent('✓');
+    expect(within(card('Brush teeth')).getByTitle('Log a session')).toHaveTextContent('+');
+  });
+});
