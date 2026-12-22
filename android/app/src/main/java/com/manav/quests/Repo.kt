@@ -36,12 +36,22 @@ class Repo(private val ctx: Context) {
     }
 
     /** Logs a session for [questId]: always against the freshest cloud copy, so web edits aren't lost. */
-    suspend fun complete(questId: String) {
+    suspend fun complete(questId: String) = log(questId, null)
+
+    /** Completes a planned block: logs its quest's session and marks the block done. */
+    suspend fun completeBlock(blockId: String) {
         val base = runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
+        val block = base.blocks.firstOrNull { it.id == blockId && !it.done } ?: return
+        log(block.questId, blockId, base)
+    }
+
+    private suspend fun log(questId: String, blockId: String?, fetched: AppState? = null) {
+        val base = fetched ?: runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
         val now = Instant.now()
         val today = LocalDate.now()
         val before = base.quests.firstOrNull { it.id == questId }?.let { questStatus(it, base.completions, today) } ?: return
-        val next = base.withCompletion(questId, now, maxOf(System.currentTimeMillis(), base.updatedAt + 1))
+        val stamp = maxOf(System.currentTimeMillis(), base.updatedAt + 1)
+        val next = if (blockId != null) base.withBlockCompleted(blockId, now, stamp) else base.withCompletion(questId, now, stamp)
         save(next)
         val after = questStatus(before.quest, next.completions, today)
         val q = before.quest

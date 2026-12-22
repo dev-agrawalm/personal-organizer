@@ -51,4 +51,20 @@ class AppStateTest {
     @Test fun oldDataWithoutTasksLoads() {
         assertEquals(0, AppState.parse("{\"quests\":[],\"completions\":[]}").tasks.size)
     }
+
+    @Test fun planViewOrdersTodaysBlocksAndTasks() {
+        val items = planItems(AppState.parse(webJson.replace("\"done\":true}]", "\"done\":false},{\"id\":\"b2\",\"date\":\"2026-12-16\",\"start\":\"\",\"questId\":\"a\",\"minutes\":0,\"done\":false}]")), LocalDate.parse("2026-12-16"))
+        assertEquals(listOf("bb", "tt2", "bb2", "tt1"), items.map { it.key })
+        assertEquals("09:45", endTime("09:00", 45))
+        assertEquals("00:30", endTime("23:30", 60))
+    }
+
+    @Test fun completingABlockLogsItAndMarksItDone() {
+        val s = AppState.parse(webJson.replace("\"done\":true}]", "\"done\":false}]"))
+        val next = s.withBlockCompleted("b", Instant.parse("2026-12-16T09:40:00Z"), 1766400000999)
+        assertTrue(next.blocks.first { it.id == "b" }.done)
+        assertEquals(2, next.completions.size)
+        assertEquals("b", next.json.getJSONArray("completions").getJSONObject(1).getString("blockId"))
+        assertEquals(1766400000999, next.updatedAt)
+    }
 }
