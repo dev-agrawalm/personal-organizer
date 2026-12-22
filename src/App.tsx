@@ -3,6 +3,7 @@ import { useAppData } from './store';
 import { levelInfo, questStatus, streakDays, totalXp, uid, xpFor } from './logic';
 import { playCoin, playFanfare, playLevelUp } from './sound';
 import type { AppData } from './types';
+import { SYNC_LABEL, type SyncStatus } from './sync';
 import { Today } from './components/Today';
 import { Planner } from './components/Planner';
 import { QuestList } from './components/QuestList';
@@ -18,7 +19,7 @@ export interface Actions {
 }
 
 export default function App() {
-  const [data, update] = useAppData();
+  const [data, update, sync] = useAppData();
   const [tab, setTab] = useState<Tab>('today');
   const [toast, setToast] = useState<string | null>(null);
   const [reward, setReward] = useState<RewardEvent | null>(null);
@@ -88,6 +89,9 @@ export default function App() {
             {lvl.into}/{lvl.need} XP
           </span>
         </div>
+        <button className={`hud-sync ${sync.status}`} title={SYNC_LABEL[sync.status]} onClick={() => setTab('quests')}>
+          {SYNC_ICON[sync.status]}
+        </button>
         <div className="hud-streak" title="Days in a row with at least one quest done">
           🔥 {streak}
         </div>
@@ -96,7 +100,7 @@ export default function App() {
       <main>
         {tab === 'today' && <Today data={data} actions={actions} goPlan={() => setTab('plan')} />}
         {tab === 'plan' && <Planner data={data} actions={actions} />}
-        {tab === 'quests' && <QuestList data={data} actions={actions} />}
+        {tab === 'quests' && <QuestList data={data} actions={actions} sync={sync} />}
       </main>
 
       <nav className="tabs">
@@ -119,6 +123,8 @@ export default function App() {
     </div>
   );
 }
+
+const SYNC_ICON: Record<SyncStatus, string> = { local: '📱', syncing: '🔄', synced: '☁️', offline: '📴', error: '⚠️' };
 
 function pickReward(d: AppData, custom: string) {
   if (custom.trim()) return custom;

@@ -45,4 +45,6 @@ export interface AppData {
   blocks: PlanBlock[];
   rewards: string[];
   soundOn: boolean;
+  /** ms timestamp of the last local edit; newest copy wins when syncing */
+  updatedAt?: number;
 }

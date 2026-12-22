@@ -166,3 +166,7 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes bob { 50% { transform: translateY(-6px); } }
 @keyframes fall { to { transform: translateY(520px) rotate(540deg); opacity: 0; } }
+.hud-sync { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 4px; }
+.hud-sync.syncing { animation: spin 1.2s linear infinite; }
+.err { color: var(--bad); }
+@keyframes spin { to { transform: rotate(360deg); } }

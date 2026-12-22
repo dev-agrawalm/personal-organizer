@@ -3,6 +3,8 @@ import type { Actions } from '../App';
 import type { AppData, Category, PeriodUnit, Quest } from '../types';
 import { frequencyLabel, questStatus, uid, xpFor, ymd } from '../logic';
 import { Pips } from './QuestCard';
+import type { Sync } from '../store';
+import { Account } from './Account';
 
 const CATS: [Category, string][] = [
   ['body', '💪 Body'],
@@ -28,7 +30,7 @@ const blank = (): Quest => ({
   createdAt: ymd(new Date()),
 });
 
-export function QuestList({ data, actions }: { data: AppData; actions: Actions }) {
+export function QuestList({ data, actions, sync }: { data: AppData; actions: Actions; sync: Sync }) {
   const [editing, setEditing] = useState<Quest | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const now = new Date();
@@ -107,6 +109,7 @@ export function QuestList({ data, actions }: { data: AppData; actions: Actions }
         );
       })}
 
+      <Account sync={sync} />
       <Settings data={data} actions={actions} />
     </div>
   );
@@ -236,7 +239,6 @@ function Settings({ data, actions }: { data: AppData; actions: Actions }) {
         <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
       </div>
       {msg && <p className="muted small">{msg}</p>}
-      <p className="muted small">Data is saved on this device for now. Cloud sync between laptop and phone comes next.</p>
     </section>
   );
 }

@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { onSession, pullState, pushState, subscribeState } from './cloud';
+import { resolveSync, type SyncStatus } from './sync';
 import type { AppData, Quest } from './types';
 import { uid, ymd } from './logic';
 
@@ -48,14 +51,29 @@ function load(): AppData {
   return seedData();
 }
 
+export interface Sync {
+  session: Session | null;
+  status: SyncStatus;
+  error: string;
+}
+
 /**
- * All app state lives in one JSON object. Persisted to localStorage for now;
- * this is the single place to swap in cloud sync later.
+ * All app state lives in one JSON object. It is saved on the device and, once signed in,
+ * mirrored to Supabase: the most recently edited copy wins, and other devices get live updates.
  */
 export function useAppData() {
   const [data, setData] = useState<AppData>(load);
+  const [session, setSession] = useState<Session | null>(null);
+  const [status, setStatus] = useState<SyncStatus>('local');
+  const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
+  const userId = session?.user.id;
+  /** updatedAt of the copy known to be in the cloud */
+  const synced = useRef(0);
+  const dataRef = useRef(data);
 
   useEffect(() => {
+    dataRef.current = data;
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
@@ -72,6 +90,85 @@ export function useAppData() {
     return () => window.removeEventListener('storage', on);
   }, []);
 
-  const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
-  return [data, update] as const;
+  useEffect(() => onSession(setSession), []);
+
+  const fail = (e: unknown) => {
+    setStatus(navigator.onLine ? 'error' : 'offline');
+    setError(e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String(e.message) : String(e));
+  };
+
+  // Connect: decide which copy wins, then listen for other devices.
+  useEffect(() => {
+    if (!userId) {
+      setStatus('local');
+      setReady(false);
+      return;
+    }
+    let cancelled = false;
+    const connect = async () => {
+      setStatus('syncing');
+      try {
+        const remote = await pullState(userId);
+        if (cancelled) return;
+        const local = dataRef.current;
+        const dir = resolveSync(local, remote);
+        if (dir === 'pull' && remote) {
+          synced.current = remote.updatedAt;
+          setData(remote.data);
+        } else if (dir === 'push') {
+          const out = local.updatedAt ? local : { ...local, updatedAt: Date.now() };
+          await pushState(userId, out);
+          synced.current = out.updatedAt!;
+          if (out !== local) setData(out);
+        } else if (remote) {
+          synced.current = remote.updatedAt;
+        }
+        if (cancelled) return;
+        setReady(true);
+        setStatus('synced');
+        setError('');
+      } catch (e) {
+        if (!cancelled) fail(e);
+      }
+    };
+    connect();
+    const unsub = subscribeState(userId, (r) => {
+      if (r.updatedAt > (dataRef.current.updatedAt ?? 0)) {
+        synced.current = r.updatedAt;
+        setData(r.data);
+      }
+    });
+    const onVisible = () => document.visibilityState === 'visible' && connect();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', connect);
+    return () => {
+      cancelled = true;
+      unsub();
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', connect);
+    };
+  }, [userId]);
+
+  // Push local edits once connected (debounced).
+  useEffect(() => {
+    if (!userId || !ready) return;
+    const u = data.updatedAt ?? 0;
+    if (u <= synced.current) return;
+    setStatus('syncing');
+    const t = window.setTimeout(async () => {
+      try {
+        await pushState(userId, data);
+        synced.current = Math.max(synced.current, u);
+        setStatus('synced');
+        setError('');
+      } catch (e) {
+        fail(e);
+      }
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [data, userId, ready]);
+
+  const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => ({ ...fn(d), updatedAt: Date.now() })), []);
+  const sync: Sync = { session, status, error };
+  return [data, update, sync] as const;
 }
