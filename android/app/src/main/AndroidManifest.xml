@@ -13,6 +13,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".AddTaskActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
         <receiver android:name=".QuestWidgetReceiver" android:exported="true" android:label="Quests">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -11,3 +11,5 @@ Personal RPG-style scheduler for one user (Manav). Vite + React + TypeScript, ho
 - `android/` is the home-screen widget app (Kotlin + Jetpack Glance). `Logic.kt` is a port of `src/logic.ts`:
   any scheduling change must land in both, with `LogicTest.kt` mirroring `src/logic.test.ts`.
   CI (`.github/workflows/android.yml`) runs the unit tests and builds the APK artifact.
+- Standing rule from Manav: unless he says otherwise, the widget mirrors the web app as closely as a
+  widget allows (same views, same actions, same wording). Any web change gets a matching widget change.

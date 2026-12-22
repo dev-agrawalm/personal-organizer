@@ -62,9 +62,9 @@ class AppState(val json: JSONObject) {
     }
 
     /** A copy with a planned block marked done and its session logged, stamped as the newest edit. */
-    fun withBlockCompleted(blockId: String, at: Instant, nowMs: Long): AppState {
+    fun withBlockCompleted(blockId: String, at: Instant, nowMs: Long, id: String = newId()): AppState {
         val block = blocks.firstOrNull { it.id == blockId } ?: return this
-        val next = withCompletion(block.questId, at, nowMs, blockId)
+        val next = withCompletion(block.questId, at, nowMs, blockId, id)
         val arr = next.json.getJSONArray("blocks")
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
@@ -95,12 +95,52 @@ class AppState(val json: JSONObject) {
     val updatedAt: Long get() = json.optLong("updatedAt", 0)
 
     /** A copy with one more completion, stamped as the newest edit. */
-    fun withCompletion(questId: String, at: Instant, nowMs: Long, blockId: String? = null): AppState {
+    /** A copy with one instance of [questId] planned for [day] (unchanged if it's already there). */
+    fun withQuestPlanned(questId: String, day: LocalDate, nowMs: Long): AppState {
+        if (blocks.any { it.questId == questId && it.date == day }) return this
+        val minutes = quests.firstOrNull { it.id == questId }?.minutes ?: 0
+        val copy = JSONObject(json.toString())
+        val arr = copy.optJSONArray("blocks") ?: JSONArray().also { copy.put("blocks", it) }
+        arr.put(JSONObject().put("id", newId()).put("date", day.toString()).put("start", "").put("questId", questId).put("minutes", minutes).put("done", false))
+        copy.put("updatedAt", nowMs)
+        return AppState(copy)
+    }
+
+    /** A copy with a new one-off task. */
+    fun withTaskAdded(title: String, day: LocalDate, start: String?, nowMs: Long): AppState {
+        val copy = JSONObject(json.toString())
+        val arr = copy.optJSONArray("tasks") ?: JSONArray().also { copy.put("tasks", it) }
+        arr.put(JSONObject().put("id", newId()).put("date", day.toString()).put("title", title).put("done", false).apply { if (!start.isNullOrEmpty()) put("start", start) })
+        copy.put("updatedAt", nowMs)
+        return AppState(copy)
+    }
+
+    /** A copy without completion [id]; a planned block it completed becomes not done again. */
+    fun withoutCompletion(id: String, nowMs: Long): AppState {
+        val copy = JSONObject(json.toString())
+        val arr = copy.optJSONArray("completions") ?: return this
+        var blockId: String? = null
+        for (i in arr.length() - 1 downTo 0) {
+            val o = arr.getJSONObject(i)
+            if (o.optString("id") == id) {
+                blockId = o.optString("blockId").ifEmpty { null }
+                arr.remove(i)
+            }
+        }
+        blockId?.let { b ->
+            val blocks = copy.optJSONArray("blocks") ?: return@let
+            for (i in 0 until blocks.length()) blocks.getJSONObject(i).let { if (it.optString("id") == b) it.put("done", false) }
+        }
+        copy.put("updatedAt", nowMs)
+        return AppState(copy)
+    }
+
+    fun withCompletion(questId: String, at: Instant, nowMs: Long, blockId: String? = null, id: String = newId()): AppState {
         val copy = JSONObject(json.toString())
         val arr = copy.optJSONArray("completions") ?: JSONArray().also { copy.put("completions", it) }
         arr.put(
             JSONObject()
-                .put("id", UUID.randomUUID().toString().replace("-", "").take(12))
+                .put("id", id)
                 .put("questId", questId)
                 .put("at", at.truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString())
                 .apply { if (blockId != null) put("blockId", blockId) },
@@ -113,5 +153,6 @@ class AppState(val json: JSONObject) {
 
     companion object {
         fun parse(s: String) = AppState(JSONObject(s))
+        fun newId(): String = UUID.randomUUID().toString().replace("-", "").take(12)
     }
 }

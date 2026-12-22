@@ -67,4 +67,22 @@ class AppStateTest {
         assertEquals("b", next.json.getJSONArray("completions").getJSONObject(1).getString("blockId"))
         assertEquals(1766400000999, next.updatedAt)
     }
+
+    @Test fun plansAQuestOnlyOncePerDay() {
+        val s = AppState.parse(webJson)
+        val day = LocalDate.parse("2026-12-17")
+        val once = s.withQuestPlanned("a", day, 1)
+        assertEquals(2, once.blocks.size)
+        assertEquals(60, once.blocks.last().minutes)
+        assertTrue(once.withQuestPlanned("a", day, 2) === once)
+    }
+
+    @Test fun addsTasksAndUndoesCompletions() {
+        val s = AppState.parse(webJson).withTaskAdded("Dentist", LocalDate.parse("2026-12-20"), "10:30", 5)
+        assertEquals("10:30", s.tasks.last().start)
+        val logged = s.withBlockCompleted("b", Instant.parse("2026-12-16T09:40:00Z"), 6, id = "x1")
+        val undone = logged.withoutCompletion("x1", 7)
+        assertEquals(1, undone.completions.size)
+        assertEquals(false, undone.blocks.first { it.id == "b" }.done)
+    }
 }

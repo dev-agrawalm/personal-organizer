@@ -35,49 +35,74 @@ class Repo(private val ctx: Context) {
         cached
     }
 
-    /** Logs a session for [questId]: always against the freshest cloud copy, so web edits aren't lost. */
+    /** The last logged session, offered as Undo on the widget. */
+    var undoId: String?
+        get() = prefs.getString("undo", null)
+        set(v) = prefs.edit().putString("undo", v).apply()
+
+    /**
+     * Applies [change] to the freshest cloud copy (so web edits aren't lost), saves it here and pushes it.
+     * Returns the base and result, or null if nothing changed.
+     */
+    private suspend fun edit(change: (base: AppState, stamp: Long) -> AppState): Pair<AppState, AppState>? {
+        val base = runCatching { api.fetchState() }.getOrNull() ?: cached ?: return null
+        val next = change(base, maxOf(System.currentTimeMillis(), base.updatedAt + 1))
+        if (next === base) return null
+        save(next)
+        try {
+            api.pushState(next)
+            lastError = null
+        } catch (e: Exception) {
+            lastError = "Couldn't sync, will retry"
+            SyncWorker.retryPush(ctx)
+        }
+        return base to next
+    }
+
+    /** Logs a session for [questId]. */
     suspend fun complete(questId: String) = log(questId, null)
 
     /** Completes a planned block: logs its quest's session and marks the block done. */
     suspend fun completeBlock(blockId: String) {
-        val base = runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
-        val block = base.blocks.firstOrNull { it.id == blockId && !it.done } ?: return
-        log(block.questId, blockId, base)
+        val block = (runCatching { api.fetchState() }.getOrNull() ?: cached)?.blocks?.firstOrNull { it.id == blockId && !it.done } ?: return
+        log(block.questId, blockId)
     }
 
-    private suspend fun log(questId: String, blockId: String?, fetched: AppState? = null) {
-        val base = fetched ?: runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
-        val now = Instant.now()
+    private suspend fun log(questId: String, blockId: String?) {
         val today = LocalDate.now()
-        val before = base.quests.firstOrNull { it.id == questId }?.let { questStatus(it, base.completions, today) } ?: return
-        val stamp = maxOf(System.currentTimeMillis(), base.updatedAt + 1)
-        val next = if (blockId != null) base.withBlockCompleted(blockId, now, stamp) else base.withCompletion(questId, now, stamp)
-        save(next)
-        val after = questStatus(before.quest, next.completions, today)
-        val q = before.quest
+        val id = AppState.newId()
+        val (base, next) = edit { base, stamp ->
+            if (base.quests.none { it.id == questId }) base
+            else if (blockId != null) base.withBlockCompleted(blockId, Instant.now(), stamp, id)
+            else base.withCompletion(questId, Instant.now(), stamp, id = id)
+        } ?: return
+        val q = base.quests.first { it.id == questId }
+        val before = questStatus(q, base.completions, today)
+        val after = questStatus(q, next.completions, today)
+        undoId = id
         banner = if (!before.complete && after.complete) "🎉 ${q.name} goal met! ${pickReward(next, q.reward)}"
         else "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
-        try {
-            api.pushState(next)
-            lastError = null
-        } catch (e: Exception) {
-            lastError = "Couldn't sync, will retry"
-            SyncWorker.retryPush(ctx)
-        }
+    }
+
+    suspend fun undoLast() {
+        val id = undoId ?: return
+        edit { base, stamp -> base.withoutCompletion(id, stamp) }
+        undoId = null
+        banner = "Undone"
     }
 
     /** Ticks a one-off day task on or off. */
     suspend fun toggleTask(taskId: String) {
-        val base = runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
-        val next = base.withTaskToggled(taskId, maxOf(System.currentTimeMillis(), base.updatedAt + 1))
-        save(next)
-        try {
-            api.pushState(next)
-            lastError = null
-        } catch (e: Exception) {
-            lastError = "Couldn't sync, will retry"
-            SyncWorker.retryPush(ctx)
-        }
+        edit { base, stamp -> base.withTaskToggled(taskId, stamp) }
+    }
+
+    /** Adds one instance of a quest to today's plan. */
+    suspend fun planQuest(questId: String) {
+        edit { base, stamp -> base.withQuestPlanned(questId, LocalDate.now(), stamp) }
+    }
+
+    suspend fun addTask(title: String, day: LocalDate, start: String?) {
+        edit { base, stamp -> base.withTaskAdded(title, day, start, stamp) }
     }
 
     /** Push the cached copy if it is newer than the cloud (after an offline completion). */
