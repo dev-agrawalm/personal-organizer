@@ -21,10 +21,14 @@ export function Pips({ done, target }: { done: number; target: number }) {
 export function QuestCard({
   s,
   onDone,
+  onPlan,
+  planned,
   dim,
 }: {
   s: QuestStatus;
   onDone: () => void;
+  onPlan?: () => void;
+  planned?: boolean;
   dim?: boolean;
 }) {
   const q = s.quest;
@@ -56,6 +60,16 @@ export function QuestCard({
         <button className="btn primary" onClick={onDone} title="Log a session">
           {q.target === 1 ? '✓' : '+'}
         </button>
+        {onPlan && (
+          <button
+            className={`btn ghost ${planned ? 'planned' : ''}`}
+            onClick={onPlan}
+            disabled={planned}
+            title={planned ? "In today's plan" : "Add to today's plan"}
+          >
+            🗓️
+          </button>
+        )}
       </div>
     </div>
   );

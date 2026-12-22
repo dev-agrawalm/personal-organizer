@@ -181,3 +181,12 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .task-form .row { justify-content: space-between; }
 .reward-pick { flex-wrap: nowrap; }
 .reward-pick select { flex: 1; min-width: 0; }
+.plan-list { display: flex; flex-direction: column; gap: 8px; }
+.plan-row { display: flex; align-items: center; gap: 10px; border-left-width: 4px; border-left-style: solid; padding: 10px 12px; }
+.plan-row:not([class*='cat-']) { border-left-color: var(--gold); }
+.plan-row.done { opacity: 0.55; }
+.plan-row.done .quest-name { text-decoration: line-through; }
+.add-task { align-self: flex-start; }
+.upcoming { margin-bottom: 12px; }
+.upcoming .kicker { margin: 4px 2px 6px; }
+.btn.planned { border-color: var(--gold); opacity: 1; }

@@ -5,12 +5,12 @@ import { playCoin, playFanfare } from './sound';
 import type { AppData } from './types';
 import { SYNC_LABEL, type SyncStatus } from './sync';
 import { Today } from './components/Today';
+import { Plan } from './components/Plan';
 import { QuestList } from './components/QuestList';
 import { RewardOverlay, type RewardEvent } from './components/RewardOverlay';
 import './app.css';
 
-// The Plan page (components/Planner.tsx) is hidden for now; saved blocks stay in the data.
-type Tab = 'today' | 'quests';
+type Tab = 'today' | 'plan' | 'quests';
 
 export interface Actions {
   complete: (questId: string, opts?: { blockId?: string; at?: Date }) => void;
@@ -99,6 +99,7 @@ export default function App() {
 
       <main>
         {tab === 'today' && <Today data={data} actions={actions} />}
+        {tab === 'plan' && <Plan data={data} actions={actions} />}
         {tab === 'quests' && <QuestList data={data} actions={actions} sync={sync} />}
       </main>
 
@@ -106,6 +107,7 @@ export default function App() {
         {(
           [
             ['today', '⚔️', 'Today'],
+            ['plan', '🗓️', 'Plan'],
             ['quests', '📜', 'Quests'],
           ] as const
         ).map(([id, icon, label]) => (

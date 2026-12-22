@@ -140,9 +140,46 @@ describe('App', () => {
     expect(saved.completions).toHaveLength(0);
   });
 
-  it('has no way into the Plan page for now', () => {
+  it('adds one instance of a quest to today’s plan from Today', async () => {
+    const user = userEvent.setup();
     render(<App />);
-    expect(screen.queryByRole('button', { name: /Plan/ })).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Add to today's plan")).not.toBeInTheDocument();
+    const btn = within(card('Shower')).getByTitle("Add to today's plan");
+    await user.click(btn);
+    expect(within(card('Shower')).getByTitle("In today's plan")).toBeDisabled();
+    await user.click(within(card('Shower')).getByTitle("In today's plan"));
+    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(saved.blocks).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: /Plan/ }));
+    expect(screen.getByText('Wednesday, December 16')).toBeInTheDocument();
+    await user.click(screen.getByTitle('Done: Shower'));
+    const after = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(after.completions).toHaveLength(1);
+    expect(after.blocks[0].done).toBe(true);
+  });
+
+  it('adds one-off tasks for today and a future date on the Plan page', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Plan/ }));
+    await user.click(screen.getByText('+ Add task'));
+    await user.type(screen.getByLabelText('Task'), 'Laundry');
+    await user.click(screen.getByText('Add task'));
+    expect(screen.getByText('Laundry')).toBeInTheDocument();
+
+    await user.click(screen.getByText('+ Add task'));
+    await user.type(screen.getByLabelText('Task'), 'Dentist');
+    const date = screen.getByLabelText('Date') as HTMLInputElement;
+    await user.clear(date);
+    await user.type(date, '2026-12-19');
+    await user.click(screen.getByText('Add task'));
+    expect(screen.getByText('📅 Upcoming')).toBeInTheDocument();
+    expect(screen.getByText('Saturday, December 19')).toBeInTheDocument();
+
+    const tasks = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).tasks;
+    expect(tasks).toEqual([
+      expect.objectContaining({ title: 'Laundry', date: '2026-12-16' }),
+      expect.objectContaining({ title: 'Dentist', date: '2026-12-19' }),
+    ]);
   });
 });

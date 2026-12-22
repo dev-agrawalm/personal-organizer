@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData } from '../types';
-import { allStatuses, ymd } from '../logic';
+import { allStatuses, blockMinutesFor, uid, ymd } from '../logic';
 import { QuestCard } from './QuestCard';
 import { DayTasks } from './DayTasks';
 
@@ -21,6 +21,14 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
     .sort((a, b) => b.at.localeCompare(a.at));
 
   const dueSessions = due.reduce((n, s) => n + s.neededToday, 0);
+  const planned = new Set(data.blocks.filter((b) => b.date === today).map((b) => b.questId));
+  /** Adds one instance of the quest to today's plan (never a second copy). */
+  const plan = (questId: string) =>
+    actions.update((d) =>
+      d.blocks.some((b) => b.date === today && b.questId === questId)
+        ? d
+        : { ...d, blocks: [...d.blocks, { id: uid(), date: today, start: '', questId, minutes: blockMinutesFor(qById.get(questId)), done: false }] },
+    );
 
 
   return (
@@ -46,7 +54,7 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
         <h3 className="section-title">⚔️ Active quests</h3>
         {due.length === 0 && <p className="muted empty">Nothing needed to stay on pace today. Pick a bonus quest below or rest up.</p>}
         {due.map((s) => (
-          <QuestCard key={s.quest.id} s={s} onDone={() => actions.complete(s.quest.id)} />
+          <QuestCard key={s.quest.id} s={s} onDone={() => actions.complete(s.quest.id)} onPlan={() => plan(s.quest.id)} planned={planned.has(s.quest.id)} />
         ))}
       </section>
 
@@ -54,7 +62,7 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
         <section>
           <h3 className="section-title">🌱 Bonus (you're ahead of pace)</h3>
           {optional.map((s) => (
-            <QuestCard key={s.quest.id} s={s} dim onDone={() => actions.complete(s.quest.id)} />
+            <QuestCard key={s.quest.id} s={s} dim onDone={() => actions.complete(s.quest.id)} onPlan={() => plan(s.quest.id)} planned={planned.has(s.quest.id)} />
           ))}
         </section>
       )}
