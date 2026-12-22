@@ -60,7 +60,9 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
         </button>
       </div>
 
-      {editing && <QuestForm q={editing} onSave={save} onCancel={() => setEditing(null)} />}
+      {editing && (
+        <QuestForm key={editing.id} q={editing} isNew={!data.quests.some((x) => x.id === editing.id)} onSave={save} onCancel={() => setEditing(null)} />
+      )}
 
       {CATS.map(([cat, label]) => {
         const qs = data.quests.filter((q) => q.category === cat);
@@ -115,27 +117,54 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
   );
 }
 
-function QuestForm({ q, onSave, onCancel }: { q: Quest; onSave: (q: Quest) => void; onCancel: () => void }) {
-  const [f, setF] = useState(q);
-  const set = <K extends keyof Quest>(k: K, v: Quest[K]) => setF({ ...f, [k]: v });
+function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; onSave: (q: Quest) => void; onCancel: () => void }) {
+  // Text fields hold exactly what's typed, so any value can be cleared; numbers are parsed on save.
+  const [f, setF] = useState({
+    name: q.name,
+    emoji: isNew ? '' : q.emoji,
+    target: isNew ? '' : String(q.target),
+    every: isNew ? '' : String(q.every),
+    minutes: q.minutes ? String(q.minutes) : '',
+    unit: q.unit,
+    category: q.category,
+    goal: q.goal,
+    reward: q.reward,
+  });
+  const [error, setError] = useState('');
+  const set = (k: keyof typeof f, v: string) => setF({ ...f, [k]: v });
+  const num = (v: string) => (v.trim() && Number(v) >= 1 ? Math.round(Number(v)) : undefined);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = num(f.target);
+    if (!f.name.trim()) return setError('Give the quest a name.');
+    if (!target) return setError('How many times per period? Enter 1 or more.');
+    onSave({
+      ...q,
+      name: f.name.trim(),
+      emoji: f.emoji.trim() || '⭐',
+      target,
+      every: num(f.every) ?? 1,
+      unit: f.unit,
+      minutes: num(f.minutes),
+      category: f.category,
+      goal: f.goal,
+      reward: f.reward,
+    });
+  };
+
   return (
-    <form
-      className="card form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (f.name.trim()) onSave({ ...f, name: f.name.trim() });
-      }}
-    >
+    <form className="card form" onSubmit={submit}>
       <div className="row">
-        <input className="emoji-in" value={f.emoji} onChange={(e) => set('emoji', e.target.value)} maxLength={4} aria-label="Emoji" />
+        <input className="emoji-in" placeholder="⭐" value={f.emoji} onChange={(e) => set('emoji', e.target.value)} maxLength={4} aria-label="Emoji" />
         <input autoFocus placeholder="Quest name, e.g. Choreo session" value={f.name} onChange={(e) => set('name', e.target.value)} />
       </div>
       <div className="row wrap">
         <label>
           Do it
-          <input type="number" min={1} max={99} value={f.target} onChange={(e) => set('target', Math.max(1, +e.target.value))} />
+          <input type="number" min={1} max={99} placeholder="2" aria-label="Times per period" value={f.target} onChange={(e) => set('target', e.target.value)} />
           time(s) every
-          <input type="number" min={1} max={12} value={f.every} onChange={(e) => set('every', Math.max(1, +e.target.value))} />
+          <input type="number" min={1} max={12} placeholder="1" aria-label="Period length" value={f.every} onChange={(e) => set('every', e.target.value)} />
           <select value={f.unit} onChange={(e) => set('unit', e.target.value as PeriodUnit)}>
             <option value="day">day(s)</option>
             <option value="week">week(s)</option>
@@ -146,15 +175,8 @@ function QuestForm({ q, onSave, onCancel }: { q: Quest; onSave: (q: Quest) => vo
       <div className="row wrap">
         <label>
           Session length
-          <input
-            type="number"
-            min={1}
-            max={600}
-            placeholder="none"
-            value={f.minutes ?? ''}
-            onChange={(e) => set('minutes', e.target.value ? Math.max(1, +e.target.value) : undefined)}
-          />{' '}
-          min <span className="muted small">(optional)</span>
+          <input type="number" min={1} max={600} placeholder="none" aria-label="Session length" value={f.minutes} onChange={(e) => set('minutes', e.target.value)} /> min{' '}
+          <span className="muted small">(optional)</span>
         </label>
         <label>
           Category
@@ -169,6 +191,7 @@ function QuestForm({ q, onSave, onCancel }: { q: Quest; onSave: (q: Quest) => vo
       </div>
       <input placeholder="End goal (optional), e.g. Finish a full piece" value={f.goal} onChange={(e) => set('goal', e.target.value)} />
       <input placeholder="Custom reward (optional), otherwise a random one" value={f.reward} onChange={(e) => set('reward', e.target.value)} />
+      {error && <p className="small err">{error}</p>}
       <div className="row end">
         <button type="button" className="btn ghost" onClick={onCancel}>
           Cancel

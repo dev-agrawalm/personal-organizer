@@ -60,7 +60,13 @@ describe('App', () => {
     await user.click(screen.getByText('+ New quest'));
     await user.type(screen.getByPlaceholderText(/Quest name/), 'Groceries');
     await user.click(screen.getByText('Save quest'));
+    expect(screen.getByText(/How many times per period/)).toBeInTheDocument(); // empty fields, nothing saved yet
+    await user.type(screen.getByLabelText('Times per period'), '3');
+    await user.click(screen.getByText('Save quest'));
     expect(screen.getByText('Groceries')).toBeInTheDocument();
+    const q = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1);
+    expect(q).toMatchObject({ name: 'Groceries', emoji: '⭐', target: 3, every: 1, unit: 'week' });
+    expect(q.minutes).toBeUndefined();
   });
 
   it('plans a quest without a session length as an untimed to-do', async () => {
@@ -69,6 +75,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /Quests/ }));
     await user.click(screen.getByText('+ New quest'));
     await user.type(screen.getByPlaceholderText(/Quest name/), 'Groceries');
+    await user.type(screen.getByLabelText('Times per period'), '1');
     await user.click(screen.getByText('Save quest'));
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1).minutes).toBeUndefined();
 
@@ -103,5 +110,24 @@ describe('App', () => {
     localStorage.setItem('quest-scheduler:v1', JSON.stringify({ version: 1, soundOn: false, rewards: [], quests: [], completions: [], blocks: [] }));
     render(<App />);
     expect(screen.getByText(/All caught up/)).toBeInTheDocument();
+  });
+
+  it('lets every number field be cleared and retyped when editing', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    const card = screen.getByText('Choreo session').closest('.quest') as HTMLElement;
+    await user.click(within(card).getByText('Edit'));
+    const times = screen.getByLabelText('Times per period') as HTMLInputElement;
+    expect(times.value).toBe('2');
+    await user.clear(times);
+    expect(times.value).toBe('');
+    await user.type(times, '5');
+    const len = screen.getByLabelText('Session length') as HTMLInputElement;
+    await user.clear(len);
+    await user.click(screen.getByText('Save quest'));
+    const q = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.find((x: { name: string }) => x.name === 'Choreo session');
+    expect(q.target).toBe(5);
+    expect(q.minutes).toBeUndefined();
   });
 });
