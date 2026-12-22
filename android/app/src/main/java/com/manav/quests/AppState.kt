@@ -30,6 +30,7 @@ class AppState(val json: JSONObject) {
                 minutes = o.optInt("minutes", 0).takeIf { it > 0 },
                 active = o.optBoolean("active", true),
                 createdAt = LocalDate.parse(o.optString("createdAt", "2000-01-01").take(10)),
+                periodStart = o.optString("periodStart", "").takeIf { it.length >= 10 }?.let { LocalDate.parse(it.take(10)) },
             )
         }
     }

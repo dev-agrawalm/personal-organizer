@@ -36,9 +36,29 @@ function dayDiff(a: Date, b: Date) {
 }
 
 /** The [start, end) window of the quest's period containing `on`. */
+/** `anchor` plus `m` months, keeping its day of month but clamping to the month's length (Jan 31 + 1 → Feb 28). */
+function addMonthsClamped(anchor: Date, m: number): Date {
+  const first = new Date(anchor.getFullYear(), anchor.getMonth() + m, 1);
+  const len = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(anchor.getDate(), len));
+}
+
 export function periodOf(q: Quest, on: Date): { start: Date; end: Date } {
-  const anchor = parseYmd(q.createdAt.slice(0, 10));
   const n = Math.max(1, q.every);
+  if (q.periodStart) {
+    // Reset by hand: periods run from that exact date (e.g. Wednesday to Wednesday, the 15th to the 15th).
+    const anchor = parseYmd(q.periodStart);
+    if (q.unit === 'month') {
+      const months = (on.getFullYear() - anchor.getFullYear()) * 12 + (on.getMonth() - anchor.getMonth());
+      let k = Math.floor(months / n);
+      if (addMonthsClamped(anchor, k * n) > on) k--;
+      return { start: addMonthsClamped(anchor, k * n), end: addMonthsClamped(anchor, (k + 1) * n) };
+    }
+    const len = q.unit === 'week' ? 7 * n : n;
+    const start = addDays(anchor, Math.floor(dayDiff(anchor, on) / len) * len);
+    return { start, end: addDays(start, len) };
+  }
+  const anchor = parseYmd(q.createdAt.slice(0, 10));
   if (q.unit === 'day') {
     const k = Math.floor(dayDiff(anchor, on) / n);
     const start = addDays(anchor, k * n);
@@ -78,6 +98,7 @@ export interface QuestStatus {
   complete: boolean;
   /** 0..1+, how far behind pace (higher = more urgent) */
   urgency: number;
+  periodStart: Date;
   periodEnd: Date;
 }
 
@@ -96,10 +117,11 @@ export function questStatus(q: Quest, completions: Completion[], on: Date): Ques
     }
   }
   const daysLeft = Math.max(1, dayDiff(today, end));
-  // A quest created mid-period only owes its share of the days that were left.
+  // A quest created mid-period only owes its share of the days that were left
+  // (not after a reset: that period starts on the chosen date, with the full target).
   const created = parseYmd(q.createdAt.slice(0, 10));
   let target = q.target;
-  if (created > start) {
+  if (!q.periodStart && created > start) {
     const share = dayDiff(created, end) / dayDiff(start, end);
     target = Math.max(q.unit === 'day' ? q.target : 0, Math.round(q.target * share));
   }
@@ -118,6 +140,7 @@ export function questStatus(q: Quest, completions: Completion[], on: Date): Ques
     daysLeft,
     complete: target > 0 && done >= target,
     urgency: remaining / daysLeft,
+    periodStart: start,
     periodEnd: end,
   };
 }

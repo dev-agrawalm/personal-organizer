@@ -13,7 +13,11 @@ class LogicTest {
     private val zone: ZoneId = ZoneOffset.UTC
     private fun quest(
         target: Int = 2, every: Int = 1, unit: String = "week", createdAt: String = "2026-11-01", id: String = "q",
-    ) = Quest(id = id, name = "Choreo", emoji = "🎼", target = target, every = every, unit = unit, reward = "", active = true, createdAt = LocalDate.parse(createdAt))
+        periodStart: String? = null,
+    ) = Quest(
+        id = id, name = "Choreo", emoji = "🎼", target = target, every = every, unit = unit, reward = "", active = true,
+        createdAt = LocalDate.parse(createdAt), periodStart = periodStart?.let(LocalDate::parse),
+    )
 
     private fun d(s: String) = LocalDate.parse(s)
     private fun done(day: String, questId: String = "q") = Completion(questId, d(day).atTime(12, 0).toInstant(ZoneOffset.UTC))
@@ -36,6 +40,37 @@ class LogicTest {
     @Test fun monthlyPeriodsFollowCalendarMonths() {
         val p = periodOf(quest(unit = "month", every = 2, createdAt = "2026-11-15"), d("2026-12-20"))
         assertEquals(Period(d("2026-11-01"), d("2027-01-01")), p)
+    }
+
+    // Reset period (periodStart), mirroring describe('reset period') in src/logic.test.ts.
+    @Test fun resetWeeklyRunsFromResetDay() {
+        val q = quest(periodStart = "2026-12-16")
+        assertEquals(Period(d("2026-12-16"), d("2026-12-23")), periodOf(q, d("2026-12-22")))
+        assertEquals(d("2026-12-23"), periodOf(q, d("2026-12-23")).start)
+    }
+
+    @Test fun resetMultiDayCountsFromResetDate() {
+        val q = quest(unit = "day", every = 3, periodStart = "2026-12-10")
+        assertEquals(d("2026-12-10"), periodOf(q, d("2026-12-12")).start)
+        assertEquals(d("2026-12-13"), periodOf(q, d("2026-12-13")).start)
+    }
+
+    @Test fun resetMonthlyRunsFromThatDay() {
+        val q = quest(unit = "month", periodStart = "2026-11-15")
+        assertEquals(d("2026-11-15"), periodOf(q, d("2026-12-14")).start)
+        assertEquals(Period(d("2026-12-15"), d("2027-01-15")), periodOf(q, d("2026-12-15")))
+    }
+
+    @Test fun resetOn31stClampsToShortMonths() {
+        val q = quest(unit = "month", periodStart = "2027-01-31")
+        assertEquals(Period(d("2027-02-28"), d("2027-03-31")), periodOf(q, d("2027-02-28")))
+        assertEquals(d("2027-01-31"), periodOf(q, d("2027-02-27")).start)
+    }
+
+    @Test fun resetStartsAtZeroWithFullTarget() {
+        val s = status(quest(target = 3, createdAt = "2026-12-15", periodStart = "2026-12-18"), "2026-12-18", done("2026-12-17"))
+        assertEquals(0, s.done)
+        assertEquals(3, s.target)
     }
 
     @Test fun weeksCrossYearBoundaries() {

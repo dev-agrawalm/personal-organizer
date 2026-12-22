@@ -119,6 +119,20 @@ describe('App', () => {
     expect(saved.quests.find((q: { name: string }) => q.name === 'Shower').reward).toBe('Make yourself a nice drink ☕');
   });
 
+  it('resets a quest period to start on a chosen date', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Config/ }));
+    await user.click(within(card('Shower')).getByText('Reset period'));
+    const date = within(card('Shower')).getByLabelText('Period start');
+    await user.clear(date);
+    await user.type(date, '2026-12-01');
+    await user.click(within(card('Shower')).getByText('Start period'));
+    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(saved.quests.find((q: { name: string }) => q.name === 'Shower').periodStart).toBe('2026-12-01');
+    expect(within(card('Shower')).queryByLabelText('Period start')).not.toBeInTheDocument();
+  });
+
   it('saves a custom reward typed in the editor', async () => {
     const user = userEvent.setup();
     render(<App />);

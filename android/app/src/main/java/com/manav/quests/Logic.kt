@@ -29,6 +29,8 @@ data class Quest(
     val minutes: Int? = null,
     val active: Boolean,
     val createdAt: LocalDate,
+    /** Set by "Reset period": periods count from this date instead of Monday / the 1st. */
+    val periodStart: LocalDate? = null,
 )
 
 data class Completion(val questId: String, val at: Instant)
@@ -48,6 +50,19 @@ data class QuestStatus(
 
 fun periodOf(q: Quest, on: LocalDate): Period {
     val n = max(1, q.every)
+    q.periodStart?.let { anchor ->
+        // Reset by hand: periods run from that exact date (Wednesday to Wednesday, the 15th to the 15th).
+        if (q.unit == "month") {
+            val months = (on.year - anchor.year) * 12 + (on.monthValue - anchor.monthValue)
+            var k = Math.floorDiv(months, n)
+            // plusMonths clamps to the month's length (Jan 31 + 1 month = Feb 28), like the web app.
+            if (anchor.plusMonths((k * n).toLong()).isAfter(on)) k--
+            return Period(anchor.plusMonths((k * n).toLong()), anchor.plusMonths(((k + 1) * n).toLong()))
+        }
+        val len = if (q.unit == "week") 7L * n else n.toLong()
+        val start = anchor.plusDays(Math.floorDiv(ChronoUnit.DAYS.between(anchor, on), len) * len)
+        return Period(start, start.plusDays(len))
+    }
     val anchor = q.createdAt
     return when (q.unit) {
         "day" -> {
@@ -88,7 +103,7 @@ fun questStatus(q: Quest, completions: List<Completion>, on: LocalDate, zone: Zo
     }
     val daysLeft = max(1, ChronoUnit.DAYS.between(on, end).toInt())
     var target = q.target
-    if (q.createdAt.isAfter(start)) {
+    if (q.periodStart == null && q.createdAt.isAfter(start)) {
         val share = ChronoUnit.DAYS.between(q.createdAt, end).toDouble() / ChronoUnit.DAYS.between(start, end)
         target = max(if (q.unit == "day") q.target else 0, jsRound(q.target * share))
     }

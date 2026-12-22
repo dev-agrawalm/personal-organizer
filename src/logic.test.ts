@@ -48,6 +48,39 @@ describe('periodOf', () => {
   });
 });
 
+describe('reset period (periodStart)', () => {
+  it('weekly periods run from the reset day, e.g. Wednesday to Wednesday', () => {
+    const q = quest({ periodStart: '2026-12-16' });
+    expect(ymd(periodOf(q, at(2026, 12, 22)).start)).toBe('2026-12-16');
+    expect(ymd(periodOf(q, at(2026, 12, 22)).end)).toBe('2026-12-23');
+    expect(ymd(periodOf(q, at(2026, 12, 23)).start)).toBe('2026-12-23');
+  });
+  it('daily and multi-day periods count from the reset date', () => {
+    const q = quest({ unit: 'day', every: 3, periodStart: '2026-12-10' });
+    expect(ymd(periodOf(q, at(2026, 12, 12)).start)).toBe('2026-12-10');
+    expect(ymd(periodOf(q, at(2026, 12, 13)).start)).toBe('2026-12-13');
+  });
+  it('monthly periods run from that day of the month', () => {
+    const q = quest({ unit: 'month', periodStart: '2026-11-15' });
+    expect(ymd(periodOf(q, at(2026, 12, 14)).start)).toBe('2026-11-15');
+    expect(ymd(periodOf(q, at(2026, 12, 15)).start)).toBe('2026-12-15');
+    expect(ymd(periodOf(q, at(2026, 12, 15)).end)).toBe('2027-01-15');
+  });
+  it('a reset on the 31st falls back to the last day of shorter months', () => {
+    const q = quest({ unit: 'month', periodStart: '2027-01-31' });
+    const feb = periodOf(q, at(2027, 2, 28));
+    expect(ymd(feb.start)).toBe('2027-02-28');
+    expect(ymd(feb.end)).toBe('2027-03-31');
+    expect(ymd(periodOf(q, at(2027, 2, 27)).start)).toBe('2027-01-31');
+  });
+  it('starts at 0 with the full target; earlier sessions stay in the past period', () => {
+    const q = quest({ target: 3, createdAt: '2026-12-15', periodStart: '2026-12-18' });
+    const s = questStatus(q, [done(at(2026, 12, 17))], at(2026, 12, 18));
+    expect(s.done).toBe(0);
+    expect(s.target).toBe(3);
+  });
+});
+
 describe('questStatus', () => {
   it('spreads weekly sessions over the remaining days', () => {
     expect(questStatus(quest(), [], at(2026, 12, 16)).neededToday).toBe(1); // 2 left, 5 days

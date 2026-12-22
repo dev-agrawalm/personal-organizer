@@ -193,3 +193,5 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .toast { display: flex; gap: 12px; align-items: center; }
 .toast-undo { color: var(--text); text-decoration: underline; }
 .reward-undo { display: block; margin: 12px auto 0; }
+.reset-form { gap: 8px; margin-top: 8px; align-items: end; }
+.reset-form label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 4px; }

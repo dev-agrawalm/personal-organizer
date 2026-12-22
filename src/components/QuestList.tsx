@@ -32,6 +32,7 @@ const blank = (): Quest => ({
 export function QuestList({ data, actions, sync }: { data: AppData; actions: Actions; sync: Sync }) {
   const [editing, setEditing] = useState<Quest | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [resetting, setResetting] = useState<{ id: string; date: string } | null>(null);
   const now = new Date();
 
   const save = (q: Quest) => {
@@ -93,6 +94,34 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
                     {q.active && <Pips done={s.done} target={s.target} />}
                     {q.goal && <div className="quest-meta">🎯 {q.goal}</div>}
                     {q.reward && <div className="quest-meta">🎁 {q.reward}</div>}
+                    <div className="quest-meta">
+                      📆 This period: {shortDate(s.periodStart)} – {shortDate(new Date(s.periodEnd.getTime() - 86_400_000))}
+                    </div>
+                    {resetting?.id === q.id && (
+                      <form
+                        className="row wrap reset-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!resetting.date) return;
+                          save({ ...q, periodStart: resetting.date });
+                          setResetting(null);
+                        }}
+                      >
+                        <label>
+                          New period starts
+                          <input
+                            type="date"
+                            aria-label="Period start"
+                            value={resetting.date}
+                            onChange={(e) => setResetting({ id: q.id, date: e.target.value })}
+                          />
+                        </label>
+                        <button className="btn primary">Start period</button>
+                        <button type="button" className="btn ghost" onClick={() => setResetting(null)}>
+                          Cancel
+                        </button>
+                      </form>
+                    )}
                   </div>
                   <div className="quest-actions col">
                     <button className="btn ghost" onClick={() => setEditing(q)}>
@@ -100,6 +129,9 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
                     </button>
                     <button className="btn ghost" onClick={() => toggle(q)}>
                       {q.active ? 'Pause' : 'Resume'}
+                    </button>
+                    <button className="btn ghost" onClick={() => setResetting({ id: q.id, date: ymd(now) })}>
+                      Reset period
                     </button>
                     {confirmDel === q.id ? (
                       <button className="btn danger" onClick={() => del(q.id)}>
@@ -320,4 +352,8 @@ function Settings({ data, actions }: { data: AppData; actions: Actions }) {
       {msg && <p className="muted small">{msg}</p>}
     </section>
   );
+}
+
+function shortDate(d: Date) {
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }

@@ -20,6 +20,8 @@ export interface Quest {
   reward: string;
   active: boolean;
   createdAt: string; // ISO date, anchors multi-day/week/month periods
+  /** Set by "Reset period" (YYYY-MM-DD): periods count from this date instead of Monday / the 1st. */
+  periodStart?: string;
 }
 
 export interface Completion {
