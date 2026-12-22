@@ -7,7 +7,6 @@ import { SYNC_LABEL, type SyncStatus } from './sync';
 import { Today } from './components/Today';
 import { Plan } from './components/Plan';
 import { QuestList } from './components/QuestList';
-import { RewardOverlay, type RewardEvent } from './components/RewardOverlay';
 import './app.css';
 
 type Tab = 'today' | 'plan' | 'quests';
@@ -24,14 +23,13 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today');
   const [toast, setToast] = useState<{ msg: string; undo?: string } | null>(null);
   const toastTimer = useRef(0);
-  const [reward, setReward] = useState<RewardEvent | null>(null);
 
   const streak = streakDays(data, new Date());
   /** Shows a short message; with `undo` (a completion id) it offers to take the session back. */
-  const flash = (msg: string, undo?: string) => {
+  const flash = (msg: string, undo?: string, ms?: number) => {
     window.clearTimeout(toastTimer.current);
     setToast({ msg, undo });
-    toastTimer.current = window.setTimeout(() => setToast(null), undo ? 4000 : 2200);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms ?? (undo ? 4000 : 2200));
   };
 
   const actions: Actions = {
@@ -52,14 +50,8 @@ export default function App() {
       const after = questStatus(q, next.completions, at);
       if (!before.complete && after.complete) {
         if (data.soundOn) playFanfare();
-        setReward({
-          kind: 'goal',
-          title: `${q.name}: goal met!`,
-          body: pickReward(data, q.reward),
-          emoji: q.emoji,
-          sub: `${after.done}/${after.target} ${q.unit === 'day' ? 'today' : 'done'}`,
-          undo: c.id,
-        });
+        // The reward itself arrives as a notification on the phone (see android/ Rewards.kt).
+        flash(`🎉 ${q.emoji} ${q.name} goal met! Your reward is on its way to your phone 📱`, c.id, 6000);
       } else {
         if (data.soundOn) playCoin();
         flash(`${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}`, c.id);
@@ -135,22 +127,8 @@ export default function App() {
           )}
         </div>
       )}
-      {reward && <RewardOverlay
-          ev={reward}
-          onClose={() => setReward(null)}
-          onUndo={() => {
-            if (reward.undo) actions.undoCompletion(reward.undo);
-            setReward(null);
-          }}
-        />}
     </div>
   );
 }
 
 const SYNC_ICON: Record<SyncStatus, string> = { local: '📱', syncing: '🔄', synced: '☁️', offline: '📴', error: '⚠️' };
-
-function pickReward(d: AppData, custom: string) {
-  if (custom.trim()) return custom;
-  if (!d.rewards.length) return 'Nice work!';
-  return d.rewards[Math.floor(Math.random() * d.rewards.length)];
-}

@@ -37,6 +37,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val repo = Repo(this)
         SyncWorker.schedule(this)
+        RewardNotifier.ensureChannel(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF8B7BFF), background = Color(0xFF14121F), surface = Color(0xFF14121F))) {
                 Surface(Modifier.fillMaxSize()) {

@@ -33,23 +33,21 @@ describe('App', () => {
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
   });
 
-  it('pops a reward when a quest goal is met, and undo removes the session', async () => {
+  it('says the reward is sent to the phone when a quest goal is met, with no popup', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(card('Shower')).getByTitle('Log a session'));
-    expect(screen.getByText('QUEST GOAL COMPLETE')).toBeInTheDocument();
-    await user.click(screen.getByText('Claim reward'));
-    expect(screen.queryByText('QUEST GOAL COMPLETE')).not.toBeInTheDocument();
+    expect(screen.getByText(/goal met! Your reward is on its way to your phone/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('🏆 Completed quests')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(1);
   });
 
-  it('can undo a goal reached by mistake from the reward popup', async () => {
+  it('can undo a goal reached by mistake', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(card('Shower')).getByTitle('Log a session'));
-    await user.click(screen.getByText(/Undo/));
-    expect(screen.queryByText('QUEST GOAL COMPLETE')).not.toBeInTheDocument();
+    await user.click(screen.getByText('Undo'));
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
   });
 
@@ -117,9 +115,8 @@ describe('App', () => {
     await user.click(within(card('Shower')).getByText('Edit'));
     await user.selectOptions(screen.getByLabelText('Reward'), 'Make yourself a nice drink ☕');
     await user.click(screen.getByText('Save quest'));
-    await user.click(screen.getByRole('button', { name: /Quests$/ }));
-    await user.click(within(card('Shower')).getByTitle('Log a session'));
-    expect(screen.getByText(/Make yourself a nice drink/, { selector: '.reward-body' })).toBeInTheDocument();
+    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
+    expect(saved.quests.find((q: { name: string }) => q.name === 'Shower').reward).toBe('Make yourself a nice drink ☕');
   });
 
   it('saves a custom reward typed in the editor', async () => {
