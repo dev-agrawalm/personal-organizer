@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frequencyLabel, levelInfo, periodOf, questStatus, streakDays, totalXp, xpFor, ymd } from './logic';
+import { XP_PER_SESSION, blockMinutesFor, DEFAULT_BLOCK_MINUTES, frequencyLabel, levelInfo, periodOf, questStatus, streakDays, totalXp, xpFor, ymd } from './logic';
 import { seedData } from './store';
 import type { Completion, Quest } from './types';
 
@@ -11,7 +11,6 @@ const quest = (p: Partial<Quest> = {}): Quest => ({
   target: 2,
   every: 1,
   unit: 'week',
-  minutes: 60,
   goal: '',
   reward: '',
   active: true,
@@ -94,8 +93,8 @@ describe('questStatus', () => {
 });
 
 describe('xp and levels', () => {
-  it('gives more xp for longer sessions', () => {
-    expect(xpFor(quest({ minutes: 60 }))).toBeGreaterThan(xpFor(quest({ minutes: 5 })));
+  it('gives the same xp for every session', () => {
+    expect(xpFor(quest())).toBe(XP_PER_SESSION);
   });
   it('uses increasing level thresholds', () => {
     expect(levelInfo(0)).toEqual({ level: 1, into: 0, need: 50 });
@@ -124,5 +123,16 @@ describe('frequencyLabel', () => {
     expect(frequencyLabel(quest())).toBe('twice every week');
     expect(frequencyLabel(quest({ target: 1, every: 2, unit: 'month' }))).toBe('once every 2 months');
     expect(frequencyLabel(quest({ target: 4 }))).toBe('4× every week');
+  });
+});
+
+describe('blockMinutesFor', () => {
+  const b = (date: string, start: string, minutes: number, questId = 'q') => ({ id: date + start, date, start, questId, minutes, done: false });
+  it('defaults when the quest was never planned', () => {
+    expect(blockMinutesFor('q', [])).toBe(DEFAULT_BLOCK_MINUTES);
+  });
+  it('reuses the most recently planned length for that quest', () => {
+    const blocks = [b('2026-12-20', '18:00', 45), b('2026-12-21', '09:00', 60), b('2026-12-21', '08:00', 15), b('2026-12-22', '09:00', 90, 'other')];
+    expect(blockMinutesFor('q', blocks)).toBe(60);
   });
 });

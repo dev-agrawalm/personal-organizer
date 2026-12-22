@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData } from '../types';
-import { allStatuses, uid, ymd } from '../logic';
+import { allStatuses, blockMinutesFor, uid, ymd } from '../logic';
 import { QuestCard } from './QuestCard';
 
 function nextHalfHour() {
@@ -26,13 +26,12 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
     .filter((c) => ymd(new Date(c.at)) === today)
     .sort((a, b) => b.at.localeCompare(a.at));
 
-  const dueMinutes = due.reduce((m, s) => m + s.quest.minutes * s.neededToday, 0);
+  const dueSessions = due.reduce((n, s) => n + s.neededToday, 0);
 
   const plan = (questId: string) => {
-    const q = qById.get(questId)!;
     actions.update((d) => ({
       ...d,
-      blocks: [...d.blocks, { id: uid(), date: today, start: nextHalfHour(), questId, minutes: q.minutes, done: false }],
+      blocks: [...d.blocks, { id: uid(), date: today, start: nextHalfHour(), questId, minutes: blockMinutesFor(questId, d.blocks), done: false }],
     }));
   };
 
@@ -44,7 +43,11 @@ export function Today({ data, actions, goPlan }: { data: AppData; actions: Actio
           <h1>
             {due.length === 0 ? 'All caught up ✨' : `${due.length} quest${due.length > 1 ? 's' : ''} for today`}
           </h1>
-          {due.length > 0 && <p className="muted">About {fmtMinutes(dueMinutes)} keeps every quest on pace.</p>}
+          {due.length > 0 && (
+            <p className="muted">
+              {dueSessions} session{dueSessions > 1 ? 's' : ''} keep{dueSessions > 1 ? '' : 's'} every quest on pace.
+            </p>
+          )}
         </div>
       </section>
 

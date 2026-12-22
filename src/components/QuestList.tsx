@@ -23,7 +23,6 @@ const blank = (): Quest => ({
   target: 1,
   every: 1,
   unit: 'week',
-  minutes: 30,
   goal: '',
   reward: '',
   active: true,
@@ -79,7 +78,7 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
                       {q.name} {!q.active && <span className="tag">paused</span>}
                     </div>
                     <div className="quest-line">
-                      {frequencyLabel(q)} · {q.minutes} min · +{xpFor(q)} XP
+                      {frequencyLabel(q)} · +{xpFor(q)} XP
                     </div>
                     {q.active && <Pips done={s.done} target={s.target} />}
                     {q.goal && <div className="quest-meta">🎯 {q.goal}</div>}
@@ -144,10 +143,6 @@ function QuestForm({ q, onSave, onCancel }: { q: Quest; onSave: (q: Quest) => vo
         </label>
       </div>
       <div className="row wrap">
-        <label>
-          Session length
-          <input type="number" min={1} max={600} value={f.minutes} onChange={(e) => set('minutes', Math.max(1, +e.target.value))} /> min
-        </label>
         <label>
           Category
           <select value={f.category} onChange={(e) => set('category', e.target.value as Category)}>

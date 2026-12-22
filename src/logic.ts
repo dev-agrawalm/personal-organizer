@@ -1,4 +1,4 @@
-import type { AppData, Completion, Quest } from './types';
+import type { AppData, Completion, PlanBlock, Quest } from './types';
 
 const DAY = 86_400_000;
 
@@ -126,13 +126,27 @@ export function allStatuses(data: AppData, on: Date): QuestStatus[] {
   return data.quests
     .filter((q) => q.active)
     .map((q) => questStatus(q, data.completions, on))
-    .sort((a, b) => b.urgency - a.urgency || a.quest.minutes - b.quest.minutes);
+    .sort((a, b) => b.urgency - a.urgency || a.quest.name.localeCompare(b.quest.name));
 }
 
 /* ---------- XP & levels ---------- */
 
-export function xpFor(q: Quest): number {
-  return 10 + Math.round(q.minutes / 3);
+/** Every session is worth the same XP. */
+export const XP_PER_SESSION = 20;
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function xpFor(_q: Quest): number {
+  return XP_PER_SESSION;
+}
+
+/** Default length of a planned block when the quest has never been planned before. */
+export const DEFAULT_BLOCK_MINUTES = 30;
+
+/** A planned block's length: whatever was last used for this quest, else the default. */
+export function blockMinutesFor(questId: string, blocks: PlanBlock[]): number {
+  let best: PlanBlock | undefined;
+  for (const b of blocks) if (b.questId === questId && (!best || `${b.date}${b.start}` > `${best.date}${best.start}`)) best = b;
+  return best?.minutes ?? DEFAULT_BLOCK_MINUTES;
 }
 
 export function totalXp(data: AppData): number {

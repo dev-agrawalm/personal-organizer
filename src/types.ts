@@ -12,8 +12,6 @@ export interface Quest {
   /** Period length, e.g. every 1 week */
   every: number;
   unit: PeriodUnit;
-  /** Size of one session in minutes */
-  minutes: number;
   /** The long-term end goal this quest serves */
   goal: string;
   /** Optional custom reward when the period goal is met */

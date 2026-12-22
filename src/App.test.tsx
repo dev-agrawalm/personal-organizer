@@ -24,7 +24,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(card('Brush teeth')).getByTitle('Log a session'));
-    expect(screen.getByText(/\+11 XP · 1\/2/)).toBeInTheDocument();
+    expect(screen.getByText(/\+20 XP · 1\/2/)).toBeInTheDocument();
     const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
     expect(saved.completions).toHaveLength(1);
   });

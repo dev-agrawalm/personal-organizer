@@ -49,7 +49,7 @@ export function QuestCard({
         </div>
         <Pips done={s.done} target={s.target} />
         <div className="quest-meta">
-          ⏱ {q.minutes} min · +{xpFor(q)} XP{q.goal && <> · 🎯 {q.goal}</>}
+          +{xpFor(q)} XP{q.goal && <> · 🎯 {q.goal}</>}
         </div>
       </div>
       <div className="quest-actions">

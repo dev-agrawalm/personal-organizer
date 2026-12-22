@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Actions } from '../App';
 import type { AppData, PlanBlock } from '../types';
-import { allStatuses, parseYmd, uid, ymd } from '../logic';
+import { allStatuses, blockMinutesFor, parseYmd, uid, ymd } from '../logic';
 import { fmtMinutes } from './Today';
 
 const toMin = (t: string) => {
@@ -45,7 +45,7 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
   const addBlock = (questId: string, start?: string) => {
     const q = qById.get(questId);
     if (!q) return;
-    const b: PlanBlock = { id: uid(), date, start: start ?? toTime(endOfPlan()), questId, minutes: q.minutes, done: false };
+    const b: PlanBlock = { id: uid(), date, start: start ?? toTime(endOfPlan()), questId, minutes: blockMinutesFor(questId, data.blocks), done: false };
     actions.update((d) => ({ ...d, blocks: [...d.blocks, b] }));
   };
 
@@ -60,12 +60,13 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
     const skipped: string[] = [];
     for (const { s, left } of suggestions) {
       for (let i = 0; i < left; i++) {
-        if (t + s.quest.minutes > stop) {
+        const len = blockMinutesFor(s.quest.id, data.blocks);
+        if (t + len > stop) {
           skipped.push(s.quest.name);
           continue;
         }
-        add.push({ id: uid(), date, start: toTime(t), questId: s.quest.id, minutes: s.quest.minutes, done: false });
-        t += s.quest.minutes + gap;
+        add.push({ id: uid(), date, start: toTime(t), questId: s.quest.id, minutes: len, done: false });
+        t += len + gap;
       }
     }
     actions.update((d) => ({ ...d, blocks: [...d.blocks, ...add] }));
@@ -107,7 +108,7 @@ export function Planner({ data, actions }: { data: AppData; actions: Actions }) 
                 {suggestions.map(({ s, left }) => (
                   <button key={s.quest.id} className="chip add" onClick={() => addBlock(s.quest.id)}>
                     + {s.quest.emoji} {s.quest.name}
-                    {left > 1 && ` ×${left}`} <span className="muted">{s.quest.minutes}m</span>
+                    {left > 1 && ` ×${left}`}
                   </button>
                 ))}
               </div>
