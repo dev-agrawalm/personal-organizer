@@ -61,7 +61,14 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
       </div>
 
       {editing && (
-        <QuestForm key={editing.id} q={editing} isNew={!data.quests.some((x) => x.id === editing.id)} onSave={save} onCancel={() => setEditing(null)} />
+        <QuestForm
+          key={editing.id}
+          q={editing}
+          isNew={!data.quests.some((x) => x.id === editing.id)}
+          rewardPool={data.rewards}
+          onSave={save}
+          onCancel={() => setEditing(null)}
+        />
       )}
 
       {CATS.map(([cat, label]) => {
@@ -117,7 +124,20 @@ export function QuestList({ data, actions, sync }: { data: AppData; actions: Act
   );
 }
 
-function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; onSave: (q: Quest) => void; onCancel: () => void }) {
+function QuestForm({
+  q,
+  isNew,
+  rewardPool,
+  onSave,
+  onCancel,
+}: {
+  q: Quest;
+  isNew: boolean;
+  rewardPool: string[];
+  onSave: (q: Quest) => void;
+  onCancel: () => void;
+}) {
+  const [customReward, setCustomReward] = useState(!!q.reward && !rewardPool.includes(q.reward));
   // Text fields hold exactly what's typed, so any value can be cleared; numbers are parsed on save.
   const [f, setF] = useState({
     name: q.name,
@@ -196,7 +216,29 @@ function QuestForm({ q, isNew, onSave, onCancel }: { q: Quest; isNew: boolean; o
         </label>
       </div>
       <input placeholder="End goal (optional), e.g. Finish a full piece" value={f.goal} onChange={(e) => set('goal', e.target.value)} />
-      <input placeholder="Custom reward (optional), otherwise a random one" value={f.reward} onChange={(e) => set('reward', e.target.value)} />
+      <label className="reward-pick">
+        🎁 Reward
+        <select
+          aria-label="Reward"
+          value={customReward ? '__custom' : f.reward}
+          onChange={(e) => {
+            const v = e.target.value;
+            setCustomReward(v === '__custom');
+            set('reward', v === '__custom' ? '' : v);
+          }}
+        >
+          <option value="">Random from your reward pool</option>
+          {rewardPool.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+          <option value="__custom">Write my own…</option>
+        </select>
+      </label>
+      {customReward && (
+        <input autoFocus placeholder="Your reward, e.g. Order my favourite pizza" aria-label="Custom reward" value={f.reward} onChange={(e) => set('reward', e.target.value)} />
+      )}
       {error && <p className="small err">{error}</p>}
       <div className="row end">
         <button type="button" className="btn ghost" onClick={onCancel}>
@@ -237,7 +279,7 @@ function Settings({ data, actions }: { data: AppData; actions: Actions }) {
   return (
     <section className="card settings">
       <h3 className="section-title">🎁 Reward pool</h3>
-      <p className="muted small">One of these pops up when you meet a quest's goal (unless the quest has its own reward).</p>
+      <p className="muted small">When you meet a quest's goal, a random one of these pops up, unless you picked a specific reward for that quest.</p>
       <ul className="log">
         {data.rewards.map((r, i) => (
           <li key={i}>

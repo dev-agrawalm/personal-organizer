@@ -99,7 +99,7 @@ class QuestWidget : GlanceAppWidget() {
             }
             if (signedIn) {
                 Spacer(GlanceModifier.height(6.dp))
-                Text(note ?: "Tap +1 to log one session.", maxLines = 2, style = TextStyle(color = if (note != null) Gold else Muted, fontSize = 12.sp))
+                Text(note ?: "Tap + to log one session.", maxLines = 2, style = TextStyle(color = if (note != null) Gold else Muted, fontSize = 12.sp))
             }
             Spacer(GlanceModifier.height(8.dp))
 
@@ -158,7 +158,7 @@ class QuestWidget : GlanceAppWidget() {
                         .clickable(actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("+1", style = TextStyle(color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    Text("+", style = TextStyle(color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold))
                 }
             }
         }

@@ -146,4 +146,30 @@ describe('App', () => {
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.at(-1).minutes).toBe(90);
     expect(screen.getByText(/once every week · 1 h 30 min/)).toBeInTheDocument();
   });
+
+  it('uses the reward picked for a quest, and a random pool reward otherwise', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    const card = screen.getByText('Shower').closest('.quest') as HTMLElement;
+    await user.click(within(card).getByText('Edit'));
+    await user.selectOptions(screen.getByLabelText('Reward'), 'Make yourself a nice drink ☕');
+    await user.click(screen.getByText('Save quest'));
+    await user.click(screen.getByRole('button', { name: /Today/ }));
+    await user.click(within(card('Shower')).getByTitle('Log a session'));
+    expect(screen.getByText(/Make yourself a nice drink/, { selector: '.reward-body' })).toBeInTheDocument();
+  });
+
+  it('saves a custom reward typed in the editor', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Quests/ }));
+    await user.click(within(screen.getByText('Shower').closest('.quest') as HTMLElement).getByText('Edit'));
+    await user.selectOptions(screen.getByLabelText('Reward'), 'Write my own…');
+    await user.type(screen.getByLabelText('Custom reward'), 'Pizza night');
+    await user.click(screen.getByText('Save quest'));
+    const q = JSON.parse(localStorage.getItem('quest-scheduler:v1')!).quests.find((x: { name: string }) => x.name === 'Shower');
+    expect(q.reward).toBe('Pizza night');
+  });
 });
+

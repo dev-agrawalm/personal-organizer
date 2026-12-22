@@ -179,3 +179,5 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .task-time { color: var(--gold); font-size: 0.85rem; }
 .task-form { display: flex; flex-direction: column; gap: 8px; }
 .task-form .row { justify-content: space-between; }
+.reward-pick { flex-wrap: nowrap; }
+.reward-pick select { flex: 1; min-width: 0; }
