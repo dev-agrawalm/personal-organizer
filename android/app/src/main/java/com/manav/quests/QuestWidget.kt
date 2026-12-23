@@ -160,7 +160,7 @@ class QuestWidget : GlanceAppWidget() {
             items(active, itemId = { ("a" + it.quest.id).hashCode().toLong() }) { s -> QuestRow(s, dim = s.neededToday == 0, planned = s.quest.id in planned, showPlan = true) }
             if (done.isNotEmpty()) {
                 item { Section("🏆 Completed quests") }
-                items(done, itemId = { ("c" + it.quest.id).hashCode().toLong() }) { s -> QuestRow(s, dim = true, planned = false, showPlan = false) }
+                items(done, itemId = { ("c" + it.quest.id).hashCode().toLong() }) { s -> QuestRow(s, dim = true, planned = false, showPlan = false, showLog = false) }
             }
         }
     }
@@ -220,10 +220,10 @@ class QuestWidget : GlanceAppWidget() {
     )
 
     @Composable
-    private fun QuestRow(s: QuestStatus, dim: Boolean, planned: Boolean, showPlan: Boolean) {
+    private fun QuestRow(s: QuestStatus, dim: Boolean, planned: Boolean, showPlan: Boolean, showLog: Boolean = true) {
         val q = s.quest
         val buttons = buildList {
-            add(Btn(if (q.target == 1) "✓" else "+", actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))))
+            if (showLog) add(Btn(if (q.target == 1) "✓" else "+", actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))))
             if (showPlan) add(Btn("🗓️", actionRunCallback<PlanQuestAction>(actionParametersOf(QUEST_ID to q.id)), highlighted = planned, secondary = true))
         }
         ItemRow(

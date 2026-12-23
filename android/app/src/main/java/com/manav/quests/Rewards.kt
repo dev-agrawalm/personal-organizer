@@ -40,6 +40,14 @@ object RewardNotifier {
     const val EXTRA_COMPLETION = "completionId"
     const val EXTRA_NOTIFICATION = "notificationId"
 
+    /** Whether a reward notification would actually show (permission granted and not blocked in settings). */
+    fun canNotify(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return false
+        return nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Rewards", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -48,9 +56,28 @@ object RewardNotifier {
     }
 
     /** [undoCompletionId]: the session that met the goal, if it was logged on this phone (offers Undo). */
+    /** What happened to the last reward, shown in the Quests app to help diagnose missing notifications. */
+    fun lastStatus(ctx: Context): String? = ctx.getSharedPreferences("cache", Context.MODE_PRIVATE).getString("rewardStatus", null)
+
+    private fun record(ctx: Context, msg: String) {
+        val time = java.time.LocalTime.now().withNano(0).withSecond(0)
+        ctx.getSharedPreferences("cache", Context.MODE_PRIVATE).edit().putString("rewardStatus", "$time: $msg").apply()
+    }
+
     fun notify(ctx: Context, q: Quest, reward: String, today: LocalDate, undoCompletionId: String?) {
-        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        try {
+            post(ctx, q, reward, today, undoCompletionId)
+        } catch (e: Exception) {
+            record(ctx, "couldn't show the ${q.name} reward (${e.javaClass.simpleName}: ${e.message})")
+        }
+    }
+
+    private fun post(ctx: Context, q: Quest, reward: String, today: LocalDate, undoCompletionId: String?) {
         ensureChannel(ctx)
+        if (!canNotify(ctx)) {
+            record(ctx, "${q.name} reward not shown because notifications are off")
+            return
+        }
         val id = goalKey(q, today).hashCode()
         val open = PendingIntent.getActivity(
             ctx, id, ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent(), PendingIntent.FLAG_IMMUTABLE,
@@ -71,6 +98,7 @@ object RewardNotifier {
             b.addAction(android.app.Notification.Action.Builder(null, "Undo (tapped by mistake)", undo).build())
         }
         ctx.getSystemService(NotificationManager::class.java).notify(id, b.build())
+        record(ctx, "sent the ${q.name} reward")
     }
 }
 

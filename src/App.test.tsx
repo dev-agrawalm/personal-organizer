@@ -40,6 +40,7 @@ describe('App', () => {
     expect(screen.getByText(/goal met! Your reward is on its way to your phone/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('🏆 Completed quests')).toBeInTheDocument();
+    expect(within(card('Shower')).queryByTitle('Log a session')).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(1);
   });
 

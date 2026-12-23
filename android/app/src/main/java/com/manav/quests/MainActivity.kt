@@ -33,6 +33,38 @@ import kotlinx.coroutines.launch
 
 /** Sign-in and status screen. The full app stays on the web; this exists to power the widget. */
 class MainActivity : ComponentActivity() {
+    private val notificationsOn = androidx.compose.runtime.mutableStateOf(false)
+    private val testQuest = Quest(
+        id = "test", name = "Test", emoji = "🔔", target = 1, every = 1, unit = "day", reward = "", active = true,
+        createdAt = java.time.LocalDate.now(),
+    )
+
+    override fun onResume() {
+        super.onResume()
+        notificationsOn.value = RewardNotifier.canNotify(this)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        notificationsOn.value = RewardNotifier.canNotify(this)
+    }
+
+    /** Asks for the permission if Android still allows asking; otherwise opens the app's notification settings. */
+    private fun turnOnNotifications() {
+        val canAsk = android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            !getSharedPreferences("ui", MODE_PRIVATE).getBoolean("askedNotif2", false)
+        if (canAsk) {
+            getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("askedNotif2", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        } else {
+            startActivity(
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName),
+            )
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repo = Repo(this)
@@ -57,6 +89,18 @@ class MainActivity : ComponentActivity() {
                         Text("⚔️ Quests", style = MaterialTheme.typography.headlineMedium)
                         if (signedIn) {
                             Text("Signed in as $email. Add the Quests widget to your home screen: long-press the home screen → Widgets → Quests.")
+                            if (notificationsOn.value) {
+                                Text("🔔 Reward notifications are on.")
+                                RewardNotifier.lastStatus(this@MainActivity)?.let { Text("Last reward: $it", style = MaterialTheme.typography.bodySmall) }
+                                OutlinedButton(onClick = {
+                                    RewardNotifier.notify(
+                                        this@MainActivity, testQuest, "This is how your rewards will look 🎁", java.time.LocalDate.now(), null,
+                                    )
+                                }, Modifier.fillMaxWidth()) { Text("Send a test notification") }
+                            } else {
+                                Text("🔕 Reward notifications are off, so goal rewards can't reach you.", color = Color(0xFFF5C451))
+                                Button(onClick = { turnOnNotifications() }, Modifier.fillMaxWidth()) { Text("Turn on reward notifications") }
+                            }
                             Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(WEB_URL))) }, Modifier.fillMaxWidth()) {
                                 Text("Open the full app")
                             }

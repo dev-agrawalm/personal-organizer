@@ -26,7 +26,8 @@ export function QuestCard({
   dim,
 }: {
   s: QuestStatus;
-  onDone: () => void;
+  /** Omitted for completed quests: they get no log button. */
+  onDone?: () => void;
   onPlan?: () => void;
   planned?: boolean;
   dim?: boolean;
@@ -57,9 +58,11 @@ export function QuestCard({
         </div>
       </div>
       <div className="quest-actions">
-        <button className="btn primary" onClick={onDone} title="Log a session">
-          {q.target === 1 ? '✓' : '+'}
-        </button>
+        {onDone && (
+          <button className="btn primary" onClick={onDone} title="Log a session">
+            {q.target === 1 ? '✓' : '+'}
+          </button>
+        )}
         {onPlan && (
           <button
             className={`btn ghost ${planned ? 'planned' : ''}`}

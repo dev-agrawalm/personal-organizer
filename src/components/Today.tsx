@@ -45,7 +45,7 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
         <section>
           <h3 className="section-title">🏆 Completed quests</h3>
           {cleared.map((s) => (
-            <QuestCard key={s.quest.id} s={s} dim onDone={() => actions.complete(s.quest.id)} />
+            <QuestCard key={s.quest.id} s={s} dim />
           ))}
         </section>
       )}

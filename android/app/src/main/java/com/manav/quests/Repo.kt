@@ -81,9 +81,15 @@ class Repo(private val ctx: Context) {
         val before = questStatus(q, base.completions, today)
         val after = questStatus(q, next.completions, today)
         undoId = id
-        banner = if (!before.complete && after.complete) "🎉 ${q.name} goal met! Reward sent as a notification."
-        else "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
-        sendRewards(next, id)
+        // Remember goals already met before this tap, so the first tap after installing still notifies.
+        if (!prefs.getBoolean("goalsInit", false)) sendRewards(base, null)
+        val reward = if (!before.complete && after.complete) pickReward(next, q.reward) else null
+        banner = when {
+            reward == null -> "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
+            RewardNotifier.canNotify(ctx) -> "🎉 ${q.name} goal met! Reward sent as a notification."
+            else -> "🎉 ${q.name} goal met! 🎁 $reward (turn on notifications: open the Quests app)"
+        }
+        sendRewards(next, id, reward?.let { q.id to it })
     }
 
     suspend fun undoLast() {
@@ -101,12 +107,12 @@ class Repo(private val ctx: Context) {
      * Sends a reward notification for every goal newly met in [state], once per goal, whether the
      * session was logged here or on the web. [undoCompletionId] is the session just logged on this phone.
      */
-    private fun sendRewards(state: AppState, undoCompletionId: String?) {
+    private fun sendRewards(state: AppState, undoCompletionId: String?, chosen: Pair<String, String>? = null) {
         val today = LocalDate.now()
         val previous = if (prefs.getBoolean("goalsInit", false)) prefs.getStringSet("goals", emptySet())!! else null
         val check = checkGoals(state, today, previous)
         prefs.edit().putStringSet("goals", check.notified).putBoolean("goalsInit", true).apply()
-        for (q in check.newlyMet) RewardNotifier.notify(ctx, q, pickReward(state, q.reward), today, undoCompletionId)
+        for (q in check.newlyMet) RewardNotifier.notify(ctx, q, chosen?.takeIf { it.first == q.id }?.second ?: pickReward(state, q.reward), today, undoCompletionId)
     }
 
     /** Ticks a one-off day task on or off. */
