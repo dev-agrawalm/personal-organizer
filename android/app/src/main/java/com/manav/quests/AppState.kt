@@ -97,8 +97,20 @@ class AppState(val json: JSONObject) {
 
     /** A copy with one more completion, stamped as the newest edit. */
     /** A copy with one instance of [questId] planned for [day] (unchanged if it's already there). */
-    fun withQuestPlanned(questId: String, day: LocalDate, nowMs: Long): AppState {
-        if (blocks.any { it.questId == questId && it.date == day }) return this
+    /** Toggles the quest in [day]'s plan: adds one instance, or removes it if it's already planned. */
+    fun withQuestPlanToggled(questId: String, day: LocalDate, nowMs: Long): AppState {
+        if (blocks.any { it.questId == questId && it.date == day }) {
+            val copy = JSONObject(json.toString())
+            val old = copy.optJSONArray("blocks") ?: JSONArray()
+            val kept = JSONArray()
+            for (i in 0 until old.length()) {
+                val b = old.getJSONObject(i)
+                if (!(b.optString("questId") == questId && b.optString("date") == day.toString())) kept.put(b)
+            }
+            copy.put("blocks", kept)
+            copy.put("updatedAt", nowMs)
+            return AppState(copy)
+        }
         val minutes = quests.firstOrNull { it.id == questId }?.minutes ?: 0
         val copy = JSONObject(json.toString())
         val arr = copy.optJSONArray("blocks") ?: JSONArray().also { copy.put("blocks", it) }

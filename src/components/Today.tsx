@@ -15,11 +15,11 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
   const qById = new Map(data.quests.map((q) => [q.id, q]));
 
   const planned = new Set(data.blocks.filter((b) => b.date === today).map((b) => b.questId));
-  /** Adds one instance of the quest to today's plan (never a second copy). */
+  /** Toggles the quest in today's plan: adds one instance, or removes it if it's already there. */
   const plan = (questId: string) =>
     actions.update((d) =>
       d.blocks.some((b) => b.date === today && b.questId === questId)
-        ? d
+        ? { ...d, blocks: d.blocks.filter((b) => !(b.date === today && b.questId === questId)) }
         : { ...d, blocks: [...d.blocks, { id: uid(), date: today, start: '', questId, minutes: blockMinutesFor(qById.get(questId)), done: false }] },
     );
 

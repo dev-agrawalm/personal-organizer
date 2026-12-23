@@ -115,8 +115,8 @@ class Repo(private val ctx: Context) {
     }
 
     /** Adds one instance of a quest to today's plan. */
-    suspend fun planQuest(questId: String) {
-        edit { base, stamp -> base.withQuestPlanned(questId, LocalDate.now(), stamp) }
+    suspend fun togglePlanned(questId: String) {
+        edit { base, stamp -> base.withQuestPlanToggled(questId, LocalDate.now(), stamp) }
     }
 
     suspend fun addTask(title: String, day: LocalDate, start: String?) {

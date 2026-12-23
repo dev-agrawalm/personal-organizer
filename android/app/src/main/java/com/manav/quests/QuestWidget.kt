@@ -224,7 +224,7 @@ class QuestWidget : GlanceAppWidget() {
         val q = s.quest
         val buttons = buildList {
             add(Btn(if (q.target == 1) "✓" else "+", actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))))
-            if (showPlan) add(Btn("🗓️", if (planned) null else actionRunCallback<PlanQuestAction>(actionParametersOf(QUEST_ID to q.id)), highlighted = planned, secondary = true))
+            if (showPlan) add(Btn("🗓️", actionRunCallback<PlanQuestAction>(actionParametersOf(QUEST_ID to q.id)), highlighted = planned, secondary = true))
         }
         ItemRow(
             icon = q.emoji,
@@ -319,7 +319,7 @@ class CompleteBlockAction : ActionCallback {
 class PlanQuestAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[QUEST_ID] ?: return
-        Repo(context).planQuest(id)
+        Repo(context).togglePlanned(id)
         QuestWidget.redraw(context)
     }
 }

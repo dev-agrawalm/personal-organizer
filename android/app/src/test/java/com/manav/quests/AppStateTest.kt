@@ -68,13 +68,16 @@ class AppStateTest {
         assertEquals(1766400000999, next.updatedAt)
     }
 
-    @Test fun plansAQuestOnlyOncePerDay() {
+    @Test fun calendarButtonTogglesAQuestInTodaysPlan() {
         val s = AppState.parse(webJson)
         val day = LocalDate.parse("2026-12-17")
-        val once = s.withQuestPlanned("a", day, 1)
+        val once = s.withQuestPlanToggled("a", day, 1)
         assertEquals(2, once.blocks.size)
         assertEquals(60, once.blocks.last().minutes)
-        assertTrue(once.withQuestPlanned("a", day, 2) === once)
+        val removed = once.withQuestPlanToggled("a", day, 2)
+        assertEquals(1, removed.blocks.size)
+        assertTrue(removed.blocks.none { it.questId == "a" && it.date == day })
+        assertEquals(2, removed.updatedAt)
     }
 
     @Test fun addsTasksAndUndoesCompletions() {

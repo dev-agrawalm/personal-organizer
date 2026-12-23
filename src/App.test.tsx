@@ -164,15 +164,15 @@ describe('App', () => {
     expect(saved.completions).toHaveLength(0);
   });
 
-  it('adds one instance of a quest to today’s plan from Today', async () => {
+  it('the calendar button toggles a quest in and out of today’s plan', async () => {
     const user = userEvent.setup();
     render(<App />);
-    const btn = within(card('Shower')).getByTitle("Add to today's plan");
-    await user.click(btn);
-    expect(within(card('Shower')).getByTitle("In today's plan")).toBeDisabled();
-    await user.click(within(card('Shower')).getByTitle("In today's plan"));
-    const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
-    expect(saved.blocks).toHaveLength(1);
+    await user.click(within(card('Shower')).getByTitle("Add to today's plan"));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).blocks).toHaveLength(1);
+    await user.click(within(card('Shower')).getByTitle("Remove from today's plan"));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).blocks).toHaveLength(0);
+    await user.click(within(card('Shower')).getByTitle("Add to today's plan"));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).blocks).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: /Plan/ }));
     expect(screen.getByText('Wednesday, December 16')).toBeInTheDocument();

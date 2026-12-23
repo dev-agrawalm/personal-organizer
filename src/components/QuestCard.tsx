@@ -64,8 +64,8 @@ export function QuestCard({
           <button
             className={`btn ghost ${planned ? 'planned' : ''}`}
             onClick={onPlan}
-            disabled={planned}
-            title={planned ? "In today's plan" : "Add to today's plan"}
+            aria-pressed={planned}
+            title={planned ? "Remove from today's plan" : "Add to today's plan"}
           >
             🗓️
           </button>
