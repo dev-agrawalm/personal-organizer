@@ -50,8 +50,8 @@ export default function App() {
       const after = questStatus(q, next.completions, at);
       if (!before.complete && after.complete) {
         if (data.soundOn) playFanfare();
-        // The reward itself arrives as a notification on the phone (see android/ Rewards.kt).
-        flash(`🎉 ${q.emoji} ${q.name} goal met! Your reward is on its way to your phone 📱`, c.id, 6000);
+        // In-app only: phone notifications come just from the widget.
+        flash(`🎉 ${q.emoji} ${q.name} goal met! 🎁 ${pickReward(data, q.reward)}`, c.id, 6000);
       } else {
         if (data.soundOn) playCoin();
         flash(`${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}`, c.id);
@@ -132,3 +132,9 @@ export default function App() {
 }
 
 const SYNC_ICON: Record<SyncStatus, string> = { local: '📱', syncing: '🔄', synced: '☁️', offline: '📴', error: '⚠️' };
+
+function pickReward(d: AppData, custom: string) {
+  if (custom.trim()) return custom;
+  if (!d.rewards.length) return 'Nice work!';
+  return d.rewards[Math.floor(Math.random() * d.rewards.length)];
+}

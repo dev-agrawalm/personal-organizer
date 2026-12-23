@@ -14,26 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** Identifies one goal: a quest in one period. A reward is sent once per key. */
+/** Identifies one goal: a quest in one period (used as the notification id). */
 fun goalKey(q: Quest, on: LocalDate): String = "${q.id}:${periodOf(q, on).start}"
-
-data class GoalCheck(val newlyMet: List<Quest>, val notified: Set<String>)
-
-/**
- * Which quests have newly met their goal since we last looked, wherever the session was logged.
- * [notified] null means first run: remember what's already met without notifying.
- * A goal that's no longer met in the current period (e.g. its session was undone) is forgotten,
- * so meeting it again sends a new reward.
- */
-fun checkGoals(state: AppState, today: LocalDate, notified: Set<String>?): GoalCheck {
-    val statuses = allStatuses(state.quests, state.completions, today)
-    val metKeys = statuses.filter { it.complete }.associateBy { goalKey(it.quest, today) }
-    if (notified == null) return GoalCheck(emptyList(), metKeys.keys)
-    val currentKeys = statuses.map { goalKey(it.quest, today) }.toSet()
-    val kept = notified - (currentKeys - metKeys.keys)
-    val newly = metKeys.filterKeys { it !in kept }.values.map { it.quest }
-    return GoalCheck(newly, kept + metKeys.keys)
-}
 
 object RewardNotifier {
     private const val CHANNEL = "rewards"

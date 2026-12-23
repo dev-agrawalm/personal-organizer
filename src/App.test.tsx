@@ -33,11 +33,11 @@ describe('App', () => {
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
   });
 
-  it('says the reward is sent to the phone when a quest goal is met, with no popup', async () => {
+  it('shows the reward in-app when a quest goal is met, with no popup', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(card('Shower')).getByTitle('Log a session'));
-    expect(screen.getByText(/goal met! Your reward is on its way to your phone/)).toBeInTheDocument();
+    expect(screen.getByText(/Shower goal met! 🎁/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('🏆 Completed quests')).toBeInTheDocument();
     expect(within(card('Shower')).queryByTitle('Log a session')).not.toBeInTheDocument();
@@ -122,6 +122,9 @@ describe('App', () => {
     await user.click(screen.getByText('Save quest'));
     const saved = JSON.parse(localStorage.getItem('quest-scheduler:v1')!);
     expect(saved.quests.find((q: { name: string }) => q.name === 'Shower').reward).toBe('Make yourself a nice drink ☕');
+    await user.click(screen.getByRole('button', { name: /Quests$/ }));
+    await user.click(within(card('Shower')).getByTitle('Log a session'));
+    expect(screen.getByText(/goal met! 🎁 Make yourself a nice drink ☕/)).toBeInTheDocument();
   });
 
   it('resets a quest period to start on a chosen date', async () => {

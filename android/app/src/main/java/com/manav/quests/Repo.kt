@@ -29,7 +29,6 @@ class Repo(private val ctx: Context) {
         val s = api.fetchState()
         if (s != null && s.updatedAt >= (cached?.updatedAt ?: 0)) save(s)
         lastError = null
-        cached?.let { sendRewards(it, null) }
         cached
     } catch (e: Exception) {
         lastError = if (e is AuthException) "Sign in again in the Quests app" else "Offline, showing saved data"
@@ -81,15 +80,14 @@ class Repo(private val ctx: Context) {
         val before = questStatus(q, base.completions, today)
         val after = questStatus(q, next.completions, today)
         undoId = id
-        // Remember goals already met before this tap, so the first tap after installing still notifies.
-        if (!prefs.getBoolean("goalsInit", false)) sendRewards(base, null)
         val reward = if (!before.complete && after.complete) pickReward(next, q.reward) else null
         banner = when {
             reward == null -> "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
             RewardNotifier.canNotify(ctx) -> "🎉 ${q.name} goal met! Reward sent as a notification."
             else -> "🎉 ${q.name} goal met! 🎁 $reward (turn on notifications: open the Quests app)"
         }
-        sendRewards(next, id, reward?.let { q.id to it })
+        // Only goals met here on the phone notify; the web app shows its own in-app message.
+        if (reward != null) RewardNotifier.notify(ctx, q, reward, today, id)
     }
 
     suspend fun undoLast() {
@@ -103,23 +101,11 @@ class Repo(private val ctx: Context) {
     }
 
     suspend fun undo(completionId: String) {
-        val (_, next) = edit { base, stamp -> base.withoutCompletion(completionId, stamp) } ?: return
+        edit { base, stamp -> base.withoutCompletion(completionId, stamp) } ?: return
         if (undoId == completionId) undoId = null
         banner = "Undone"
-        sendRewards(next, null)
     }
 
-    /**
-     * Sends a reward notification for every goal newly met in [state], once per goal, whether the
-     * session was logged here or on the web. [undoCompletionId] is the session just logged on this phone.
-     */
-    private fun sendRewards(state: AppState, undoCompletionId: String?, chosen: Pair<String, String>? = null) {
-        val today = LocalDate.now()
-        val previous = if (prefs.getBoolean("goalsInit", false)) prefs.getStringSet("goals", emptySet())!! else null
-        val check = checkGoals(state, today, previous)
-        prefs.edit().putStringSet("goals", check.notified).putBoolean("goalsInit", true).apply()
-        for (q in check.newlyMet) RewardNotifier.notify(ctx, q, chosen?.takeIf { it.first == q.id }?.second ?: pickReward(state, q.reward), today, undoCompletionId)
-    }
 
     /** Ticks a one-off day task on or off. */
     suspend fun toggleTask(taskId: String) {
