@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockMinutesFor, fmtMinutes, frequencyLabel, periodOf, questStatus, sessionsThisWeek, streakDays, ymd } from './logic';
+import { migrateData, blockMinutesFor, fmtMinutes, frequencyLabel, periodOf, questStatus, sessionsThisWeek, streakDays, ymd } from './logic';
 import { seedData } from './store';
 import type { Completion, Quest } from './types';
 
@@ -7,7 +7,7 @@ const quest = (p: Partial<Quest> = {}): Quest => ({
   id: 'q',
   name: 'Choreo',
   emoji: '🎼',
-  category: 'art',
+  category: 'desirable',
   target: 2,
   every: 1,
   unit: 'week',
@@ -161,5 +161,26 @@ describe('fmtMinutes', () => {
     expect(fmtMinutes(45)).toBe('45 min');
     expect(fmtMinutes(60)).toBe('1 h');
     expect(fmtMinutes(150)).toBe('2 h 30 min');
+  });
+});
+
+describe('migrateData', () => {
+  it('maps old categories onto necessary / desirable / optional, keeping everything else', () => {
+    const d = seedData();
+    const old = { ...d, quests: [
+      { ...quest({ id: 'a' }), category: 'selfcare' },
+      { ...quest({ id: 'b' }), category: 'home' },
+      { ...quest({ id: 'c' }), category: 'art' },
+      { ...quest({ id: 'd' }), category: 'misc' },
+      { ...quest({ id: 'e' }), category: 'necessary' },
+    ] as unknown as Quest[] };
+    const out = migrateData(old);
+    expect(out.quests.map((q) => q.category)).toEqual(['necessary', 'necessary', 'desirable', 'optional', 'necessary']);
+    expect(out.quests[2].id).toBe('c');
+    expect(out.completions).toBe(old.completions);
+  });
+  it('leaves current data untouched', () => {
+    const d = seedData();
+    expect(migrateData(d)).toBe(d);
   });
 });

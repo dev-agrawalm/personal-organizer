@@ -1,4 +1,4 @@
-import type { AppData, Completion, Quest } from './types';
+import type { AppData, Category, Completion, Quest } from './types';
 
 const DAY = 86_400_000;
 
@@ -188,4 +188,24 @@ export function fmtMinutes(m: number): string {
   const h = Math.floor(m / 60);
   const r = m % 60;
   return r ? `${h} h ${r} min` : `${h} h`;
+}
+
+/** Categories used before the necessary / desirable / optional split, and where they went. */
+const OLD_CATEGORIES: Record<string, Category> = {
+  selfcare: 'necessary',
+  home: 'necessary',
+  body: 'desirable',
+  art: 'desirable',
+  mind: 'desirable',
+  misc: 'optional',
+};
+
+/** Moves quests saved with an old category onto the current ones. Returns the same object if nothing changed. */
+export function migrateData(d: AppData): AppData {
+  const valid = (c: string): c is Category => c === 'necessary' || c === 'desirable' || c === 'optional';
+  if (d.quests.every((q) => valid(q.category))) return d;
+  return {
+    ...d,
+    quests: d.quests.map((q) => (valid(q.category) ? q : { ...q, category: OLD_CATEGORIES[q.category] ?? 'optional' })),
+  };
 }

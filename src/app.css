@@ -9,12 +9,9 @@
   --accent: #8b7bff;
   --good: #5ad19a;
   --bad: #ff6b81;
-  --body: #ff8a5c;
-  --art: #e77bff;
-  --mind: #5cc8ff;
-  --home: #ffd166;
-  --selfcare: #5ad19a;
-  --misc: #a9a4c9;
+  --necessary: #ff8a5c;
+  --desirable: #5cc8ff;
+  --optional: #a9a4c9;
   color-scheme: dark;
   font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);
@@ -72,7 +69,7 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .hero p { margin: 6px 0 0; }
 
 /* Quest cards */
-.quest { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; border-left: 4px solid var(--misc); }
+.quest { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; border-left: 4px solid var(--optional); }
 .quest.dim { opacity: 0.75; }
 .quest.complete { border-color: var(--gold) !important; }
 .quest-emoji { font-size: 1.8rem; width: 2.2rem; text-align: center; }
@@ -85,12 +82,9 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .quest-actions .btn.primary { width: 44px; height: 44px; font-size: 1.15rem; padding: 0; }
 .tag { font-size: 0.7rem; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--muted); }
 
-.cat-body { border-left-color: var(--body); }
-.cat-art { border-left-color: var(--art); }
-.cat-mind { border-left-color: var(--mind); }
-.cat-home { border-left-color: var(--home); }
-.cat-selfcare { border-left-color: var(--selfcare); }
-.cat-misc { border-left-color: var(--misc); }
+.cat-necessary { border-left-color: var(--necessary); }
+.cat-desirable { border-left-color: var(--desirable); }
+.cat-optional { border-left-color: var(--optional); }
 
 .pips { display: flex; gap: 4px; margin-top: 6px; }
 .pips span { width: 18px; height: 8px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); }
@@ -112,7 +106,7 @@ label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .datebar .btn { font-size: 1.4rem; padding: 2px 14px; }
 
 .timeline { display: flex; flex-direction: column; gap: 8px; }
-.block { display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--misc); padding: 10px; }
+.block { display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--optional); padding: 10px; }
 .block.done { opacity: 0.55; }
 .block.done .quest-name { text-decoration: line-through; }
 .block .time { width: 8em; font-size: 0.85rem; padding: 6px; }

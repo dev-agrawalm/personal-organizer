@@ -1,6 +1,6 @@
 export type PeriodUnit = 'day' | 'week' | 'month';
 
-export type Category = 'body' | 'art' | 'mind' | 'home' | 'selfcare' | 'misc';
+export type Category = 'necessary' | 'desirable' | 'optional';
 
 export interface Quest {
   id: string;

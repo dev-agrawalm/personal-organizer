@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { onSession, pullState, pushState, subscribeState } from './cloud';
+import { migrateData } from './logic';
 import { resolveSync, type SyncStatus } from './sync';
 import type { AppData, Quest } from './types';
 import { uid, ymd } from './logic';
@@ -27,14 +28,14 @@ export function seedData(): AppData {
       'You earned a walk outside 🌤️',
     ],
     quests: [
-      q({ name: 'Physical conditioning', emoji: '💪', category: 'body', target: 3, every: 1, unit: 'week', minutes: 45, goal: 'Build strength and stamina' }),
-      q({ name: 'Dance practice', emoji: '🕺', category: 'art', target: 3, every: 1, unit: 'week', minutes: 30, goal: 'Clean technique and freestyle confidence' }),
-      q({ name: 'Choreo session', emoji: '🎼', category: 'art', target: 2, every: 1, unit: 'week', minutes: 60, goal: 'Finish a full piece' }),
-      q({ name: 'Programming practice', emoji: '💻', category: 'mind', target: 4, every: 1, unit: 'week', minutes: 45, goal: 'Ship personal projects' }),
-      q({ name: 'Cook a meal', emoji: '🍳', category: 'home', target: 4, every: 1, unit: 'week', minutes: 45, goal: 'Eat well, learn new recipes' }),
-      q({ name: 'Brush teeth', emoji: '🪥', category: 'selfcare', target: 2, every: 1, unit: 'day', minutes: 3, goal: 'Healthy teeth' }),
-      q({ name: 'Shower', emoji: '🚿', category: 'selfcare', target: 1, every: 1, unit: 'day', minutes: 15, goal: 'Feel fresh' }),
-      q({ name: 'D&D campaign prep', emoji: '🐉', category: 'art', target: 2, every: 1, unit: 'week', minutes: 60, goal: 'Be ready for next session', reward: 'Roll a d20 for a bonus treat 🎲' }),
+      q({ name: 'Physical conditioning', emoji: '💪', category: 'desirable', target: 3, every: 1, unit: 'week', minutes: 45, goal: 'Build strength and stamina' }),
+      q({ name: 'Dance practice', emoji: '🕺', category: 'desirable', target: 3, every: 1, unit: 'week', minutes: 30, goal: 'Clean technique and freestyle confidence' }),
+      q({ name: 'Choreo session', emoji: '🎼', category: 'desirable', target: 2, every: 1, unit: 'week', minutes: 60, goal: 'Finish a full piece' }),
+      q({ name: 'Programming practice', emoji: '💻', category: 'desirable', target: 4, every: 1, unit: 'week', minutes: 45, goal: 'Ship personal projects' }),
+      q({ name: 'Cook a meal', emoji: '🍳', category: 'necessary', target: 4, every: 1, unit: 'week', minutes: 45, goal: 'Eat well, learn new recipes' }),
+      q({ name: 'Brush teeth', emoji: '🪥', category: 'necessary', target: 2, every: 1, unit: 'day', minutes: 3, goal: 'Healthy teeth' }),
+      q({ name: 'Shower', emoji: '🚿', category: 'necessary', target: 1, every: 1, unit: 'day', minutes: 15, goal: 'Feel fresh' }),
+      q({ name: 'D&D campaign prep', emoji: '🐉', category: 'desirable', target: 2, every: 1, unit: 'week', minutes: 60, goal: 'Be ready for next session', reward: 'Roll a d20 for a bonus treat 🎲' }),
     ],
     completions: [],
     blocks: [],
@@ -45,7 +46,7 @@ export function seedData(): AppData {
 function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as AppData;
+    if (raw) return migrateData(JSON.parse(raw) as AppData);
   } catch {
     /* fall through */
   }
@@ -85,7 +86,7 @@ export function useAppData() {
   // Keep tabs in sync (e.g. app open twice).
   useEffect(() => {
     const on = (e: StorageEvent) => {
-      if (e.key === KEY && e.newValue) setData(JSON.parse(e.newValue));
+      if (e.key === KEY && e.newValue) setData(migrateData(JSON.parse(e.newValue)));
     };
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);
@@ -115,7 +116,7 @@ export function useAppData() {
         const dir = resolveSync(local, remote);
         if (dir === 'pull' && remote) {
           synced.current = remote.updatedAt;
-          setData(remote.data);
+          setData(migrateData(remote.data));
         } else if (dir === 'push') {
           const out = local.updatedAt ? local : { ...local, updatedAt: Date.now() };
           await pushState(userId, out);
@@ -136,7 +137,7 @@ export function useAppData() {
     const unsub = subscribeState(userId, (r) => {
       if (r.updatedAt > (dataRef.current.updatedAt ?? 0)) {
         synced.current = r.updatedAt;
-        setData(r.data);
+        setData(migrateData(r.data));
       }
     });
     const onVisible = () => document.visibilityState === 'visible' && connect();

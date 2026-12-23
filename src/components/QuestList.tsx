@@ -7,19 +7,16 @@ import type { Sync } from '../store';
 import { Account } from './Account';
 
 const CATS: [Category, string][] = [
-  ['body', '💪 Body'],
-  ['art', '🎨 Creative'],
-  ['mind', '🧠 Mind'],
-  ['home', '🏠 Home & errands'],
-  ['selfcare', '🫧 Self-care'],
-  ['misc', '✨ Misc'],
+  ['necessary', '❗ Necessary'],
+  ['desirable', '⭐ Desirable'],
+  ['optional', '🌱 Optional'],
 ];
 
 const blank = (): Quest => ({
   id: uid(),
   name: '',
   emoji: '⭐',
-  category: 'misc',
+  category: 'optional',
   target: 1,
   every: 1,
   unit: 'week',
