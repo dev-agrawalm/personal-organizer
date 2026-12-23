@@ -94,7 +94,7 @@ object RewardNotifier {
                 Intent(ctx, UndoReceiver::class.java).putExtra(EXTRA_COMPLETION, undoCompletionId).putExtra(EXTRA_NOTIFICATION, id),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            b.addAction(android.app.Notification.Action.Builder(null, "Undo (tapped by mistake)", undo).build())
+            b.addAction(android.app.Notification.Action.Builder(null, "Undo", undo).build())
         }
         ctx.getSystemService(NotificationManager::class.java).notify(id, b.build())
         record(ctx, "sent the ${q.name} reward")
