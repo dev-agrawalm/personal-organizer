@@ -15,6 +15,11 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
   const qById = new Map(data.quests.map((q) => [q.id, q]));
 
   const planned = new Set(data.blocks.filter((b) => b.date === today).map((b) => b.questId));
+  /** Takes back the quest's latest session, so a completed quest becomes active again. */
+  const markIncomplete = (questId: string) => {
+    const last = data.completions.filter((c) => c.questId === questId).sort((x, y) => y.at.localeCompare(x.at))[0];
+    if (last) actions.undoCompletion(last.id);
+  };
   /** Toggles the quest in today's plan: adds one instance, or removes it if it's already there. */
   const plan = (questId: string) =>
     actions.update((d) =>
@@ -45,7 +50,7 @@ export function Today({ data, actions }: { data: AppData; actions: Actions }) {
         <section>
           <h3 className="section-title">🏆 Completed quests</h3>
           {cleared.map((s) => (
-            <QuestCard key={s.quest.id} s={s} dim />
+            <QuestCard key={s.quest.id} s={s} dim onUndo={() => markIncomplete(s.quest.id)} />
           ))}
         </section>
       )}

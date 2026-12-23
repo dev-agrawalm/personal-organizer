@@ -84,9 +84,8 @@ object RewardNotifier {
         )
         val b = android.app.Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("🎉 ${q.emoji} ${q.name}: goal met!")
-            .setContentText("🎁 $reward")
-            .setStyle(android.app.Notification.BigTextStyle().bigText("🎁 $reward"))
+            // Just the reward for now (Manav's call); quest details can come back later.
+            .setContentTitle("🎁 $reward")
             .setContentIntent(open)
             .setAutoCancel(true)
         if (undoCompletionId != null) {

@@ -129,6 +129,19 @@ class AppState(val json: JSONObject) {
     }
 
     /** A copy without completion [id]; a planned block it completed becomes not done again. */
+    /** Id of the quest's most recent session, or null. */
+    fun latestCompletionId(questId: String): String? {
+        val arr = json.optJSONArray("completions") ?: return null
+        var best: Pair<String, String>? = null
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.optString("questId") != questId) continue
+            val at = o.optString("at")
+            if (best == null || at > best.second) best = o.optString("id") to at
+        }
+        return best?.first
+    }
+
     fun withoutCompletion(id: String, nowMs: Long): AppState {
         val copy = JSONObject(json.toString())
         val arr = copy.optJSONArray("completions") ?: return this

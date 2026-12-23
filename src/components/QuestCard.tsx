@@ -22,6 +22,7 @@ export function QuestCard({
   s,
   onDone,
   onPlan,
+  onUndo,
   planned,
   dim,
 }: {
@@ -29,6 +30,8 @@ export function QuestCard({
   /** Omitted for completed quests: they get no log button. */
   onDone?: () => void;
   onPlan?: () => void;
+  /** Completed quests: takes back the latest session ("Mark incomplete"). */
+  onUndo?: () => void;
   planned?: boolean;
   dim?: boolean;
 }) {
@@ -58,6 +61,11 @@ export function QuestCard({
         </div>
       </div>
       <div className="quest-actions">
+        {onUndo && (
+          <button className="btn ghost" onClick={onUndo} title="Mark incomplete">
+            ↺
+          </button>
+        )}
         {onDone && (
           <button className="btn primary" onClick={onDone} title="Log a session">
             {q.target === 1 ? '✓' : '+'}

@@ -223,6 +223,7 @@ class QuestWidget : GlanceAppWidget() {
     private fun QuestRow(s: QuestStatus, dim: Boolean, planned: Boolean, showPlan: Boolean, showLog: Boolean = true) {
         val q = s.quest
         val buttons = buildList {
+            if (!showLog) add(Btn("↺", actionRunCallback<MarkIncompleteAction>(actionParametersOf(QUEST_ID to q.id)), secondary = true))
             if (showLog) add(Btn(if (q.target == 1) "✓" else "+", actionRunCallback<CompleteAction>(actionParametersOf(QUEST_ID to q.id))))
             if (showPlan) add(Btn("🗓️", actionRunCallback<PlanQuestAction>(actionParametersOf(QUEST_ID to q.id)), highlighted = planned, secondary = true))
         }
@@ -320,6 +321,14 @@ class PlanQuestAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[QUEST_ID] ?: return
         Repo(context).togglePlanned(id)
+        QuestWidget.redraw(context)
+    }
+}
+
+class MarkIncompleteAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[QUEST_ID] ?: return
+        Repo(context).markIncomplete(id)
         QuestWidget.redraw(context)
     }
 }

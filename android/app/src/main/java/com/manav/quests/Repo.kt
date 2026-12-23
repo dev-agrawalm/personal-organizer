@@ -96,6 +96,12 @@ class Repo(private val ctx: Context) {
         undo(undoId ?: return)
     }
 
+    /** Takes back the quest's latest session, so a completed quest becomes active again. */
+    suspend fun markIncomplete(questId: String) {
+        val state = runCatching { api.fetchState() }.getOrNull() ?: cached ?: return
+        undo(state.latestCompletionId(questId) ?: return)
+    }
+
     suspend fun undo(completionId: String) {
         val (_, next) = edit { base, stamp -> base.withoutCompletion(completionId, stamp) } ?: return
         if (undoId == completionId) undoId = null

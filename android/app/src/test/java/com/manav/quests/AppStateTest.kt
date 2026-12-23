@@ -80,6 +80,14 @@ class AppStateTest {
         assertEquals(2, removed.updatedAt)
     }
 
+    @Test fun findsTheLatestSessionOfAQuest() {
+        val s = AppState.parse(webJson)
+            .withCompletion("a", java.time.Instant.parse("2026-12-17T08:00:00Z"), 1, id = "early")
+            .withCompletion("a", java.time.Instant.parse("2026-12-17T09:00:00Z"), 2, id = "late")
+        assertEquals("late", s.latestCompletionId("a"))
+        assertEquals(null, s.latestCompletionId("nope"))
+    }
+
     @Test fun addsTasksAndUndoesCompletions() {
         val s = AppState.parse(webJson).withTaskAdded("Dentist", LocalDate.parse("2026-12-20"), "10:30", 5)
         assertEquals("10:30", s.tasks.last().start)

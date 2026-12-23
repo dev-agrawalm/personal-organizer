@@ -42,6 +42,10 @@ describe('App', () => {
     expect(screen.getByText('🏆 Completed quests')).toBeInTheDocument();
     expect(within(card('Shower')).queryByTitle('Log a session')).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(1);
+    // Mark incomplete takes the session back and the quest is active again.
+    await user.click(within(card('Shower')).getByTitle('Mark incomplete'));
+    expect(JSON.parse(localStorage.getItem('quest-scheduler:v1')!).completions).toHaveLength(0);
+    expect(within(card('Shower')).getByTitle('Log a session')).toBeInTheDocument();
   });
 
   it('can undo a goal reached by mistake', async () => {
