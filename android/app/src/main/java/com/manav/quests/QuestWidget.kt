@@ -107,6 +107,14 @@ class QuestWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(6.dp))
                 Tab("🗓️ Plan", VIEW_PLAN, view)
                 Spacer(GlanceModifier.defaultWeight())
+                // Opens the full web app in the browser.
+                Text(
+                    "↗",
+                    GlanceModifier.padding(horizontal = 8.dp).clickable(
+                        actionStartIntent(Intent(Intent.ACTION_VIEW, Uri.parse(WEB_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)),
+                    ),
+                    style = TextStyle(color = Muted, fontSize = 18.sp),
+                )
                 Text("⟳", GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()), style = TextStyle(color = Muted, fontSize = 18.sp))
             }
             if (note != null) {
