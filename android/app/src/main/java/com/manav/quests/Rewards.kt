@@ -70,8 +70,8 @@ object RewardNotifier {
             .setContentTitle("🎁 $reward")
             .setContentIntent(open)
             .setAutoCancel(true)
-            // Clears itself from the tray after a minute.
-            .setTimeoutAfter(60_000)
+            // Clears itself from the tray after 20 seconds.
+            .setTimeoutAfter(20_000)
         if (undoCompletionId != null) {
             val undo = PendingIntent.getBroadcast(
                 ctx, id,
