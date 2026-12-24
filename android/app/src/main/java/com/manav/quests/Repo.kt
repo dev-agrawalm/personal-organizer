@@ -83,7 +83,7 @@ class Repo(private val ctx: Context) {
         val reward = if (!before.complete && after.complete) pickReward(next, q.reward) else null
         banner = when {
             reward == null -> "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
-            RewardNotifier.canNotify(ctx) -> "🎉 ${q.name} goal met! Reward sent as a notification."
+            RewardNotifier.canNotify(ctx) -> "🎉 ${q.name} goal met! $REWARD_SENT"
             else -> "🎉 ${q.name} goal met! 🎁 $reward (turn on notifications: open the Quests app)"
         }
         // Only goals met here on the phone notify; the web app shows its own in-app message.

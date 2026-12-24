@@ -52,6 +52,7 @@ import androidx.glance.unit.ColorProvider as GlanceColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+const val REWARD_SENT = "Reward sent as a notification."
 const val WEB_URL = "https://personal-organizer-seven.vercel.app/"
 
 private fun c(color: Color): GlanceColor = ColorProvider(day = color, night = color)
@@ -117,7 +118,8 @@ class QuestWidget : GlanceAppWidget() {
                 )
                 Text("⟳", GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()), style = TextStyle(color = Muted, fontSize = 18.sp))
             }
-            if (note != null) {
+            // The Plan tab skips the "reward sent as a notification" line: the notification already says it.
+            if (note != null && !(view == VIEW_PLAN && note.endsWith(REWARD_SENT))) {
                 Spacer(GlanceModifier.height(6.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(note, GlanceModifier.defaultWeight(), maxLines = 2, style = TextStyle(color = Gold, fontSize = 12.sp))
