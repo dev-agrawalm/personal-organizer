@@ -118,8 +118,8 @@ class QuestWidget : GlanceAppWidget() {
                 )
                 Text("⟳", GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()), style = TextStyle(color = Muted, fontSize = 18.sp))
             }
-            // The Plan tab skips the "reward sent as a notification" line: the notification already says it.
-            if (note != null && !(view == VIEW_PLAN && note.endsWith(REWARD_SENT))) {
+            // The "reward sent as a notification" line is never shown: the notification already says it.
+            if (note != null && !note.endsWith(REWARD_SENT)) {
                 Spacer(GlanceModifier.height(6.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(note, GlanceModifier.defaultWeight(), maxLines = 2, style = TextStyle(color = Gold, fontSize = 12.sp))
