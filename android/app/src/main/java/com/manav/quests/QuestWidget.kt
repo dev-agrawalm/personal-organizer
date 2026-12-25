@@ -52,7 +52,6 @@ import androidx.glance.unit.ColorProvider as GlanceColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-const val REWARD_SENT = "Reward sent as a notification."
 const val WEB_URL = "https://personal-organizer-seven.vercel.app/"
 
 private fun c(color: Color): GlanceColor = ColorProvider(day = color, night = color)
@@ -93,14 +92,13 @@ class QuestWidget : GlanceAppWidget() {
                 fresh -> repo.banner
                 else -> repo.lastError
             }
-            val canUndo = fresh && repo.undoId != null
-            Content(prefs[VIEW] ?: VIEW_QUESTS, signedIn, repo.cached, note, canUndo, prefs[VERSION] ?: 0L)
+            Content(prefs[VIEW] ?: VIEW_QUESTS, signedIn, repo.cached, note, prefs[VERSION] ?: 0L)
         }
     }
 
     @Composable
     @Suppress("UNUSED_PARAMETER")
-    private fun Content(view: String, signedIn: Boolean, state: AppState?, note: String?, canUndo: Boolean, version: Long) {
+    private fun Content(view: String, signedIn: Boolean, state: AppState?, note: String?, version: Long) {
         val today = LocalDate.now()
         Column(GlanceModifier.fillMaxSize().background(Bg).cornerRadius(20.dp).padding(12.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -118,18 +116,10 @@ class QuestWidget : GlanceAppWidget() {
                 )
                 Text("⟳", GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()), style = TextStyle(color = Muted, fontSize = 18.sp))
             }
-            // The "reward sent as a notification" line is never shown: the notification already says it.
-            if (note != null && !note.endsWith(REWARD_SENT)) {
+            if (note != null) {
                 Spacer(GlanceModifier.height(6.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(note, GlanceModifier.defaultWeight(), maxLines = 2, style = TextStyle(color = Gold, fontSize = 12.sp))
-                    if (canUndo) {
-                        Text(
-                            "Undo",
-                            GlanceModifier.padding(start = 8.dp).clickable(actionRunCallback<UndoAction>()),
-                            style = TextStyle(color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline),
-                        )
-                    }
                 }
             }
             Spacer(GlanceModifier.height(8.dp))
@@ -339,13 +329,6 @@ class MarkIncompleteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[QUEST_ID] ?: return
         Repo(context).markIncomplete(id)
-        QuestWidget.redraw(context)
-    }
-}
-
-class UndoAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        Repo(context).undoLast()
         QuestWidget.redraw(context)
     }
 }

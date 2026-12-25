@@ -81,17 +81,13 @@ class Repo(private val ctx: Context) {
         val after = questStatus(q, next.completions, today)
         undoId = id
         val reward = if (!before.complete && after.complete) pickReward(next, q.reward) else null
-        banner = when {
-            reward == null -> "${q.emoji} ${after.done}/${after.target} ${periodLabel(q)}"
-            RewardNotifier.canNotify(ctx) -> "🎉 ${q.name} goal met! $REWARD_SENT"
-            else -> "🎉 ${q.name} goal met! 🎁 $reward (turn on notifications: open the Quests app)"
-        }
+        // The widget shows no status line after a tap (Manav's call), except the reward itself
+        // when notifications are off, so it isn't lost.
+        banner = if (reward != null && !RewardNotifier.canNotify(ctx)) {
+            "🎉 ${q.name} goal met! 🎁 $reward (turn on notifications: open the Quests app)"
+        } else null
         // Only goals met here on the phone notify; the web app shows its own in-app message.
         if (reward != null) RewardNotifier.notify(ctx, q, reward, today, id)
-    }
-
-    suspend fun undoLast() {
-        undo(undoId ?: return)
     }
 
     /** Takes back the quest's latest session, so a completed quest becomes active again. */
@@ -103,7 +99,7 @@ class Repo(private val ctx: Context) {
     suspend fun undo(completionId: String) {
         edit { base, stamp -> base.withoutCompletion(completionId, stamp) } ?: return
         if (undoId == completionId) undoId = null
-        banner = "Undone"
+        banner = null
     }
 
 
